@@ -344,7 +344,41 @@ Object.assign(DEFS,{
   pcremeuses:perte('crémeuses','#FFF0C2',BUTTER,ORANGE),
   pfilantes:perte('filantes','#E3E8FF',PERI,BLUE,true)
 });
-const BANDS=[['humeur','Humeur',['sensible','anxieuse','deprimee','soulee','venere','excitee','caline','seule']],['energie','Énergie',['flemme','fatiguee','concentree','dispersee']],['moi','Moi',['badass','nulle','belle','moche','libidohaute','libidobasse']],['appetit','Appétit',['peufaim','tresfaim','fringales','enviederien','sucre','chocolat','grassale','frais','reconfort','soif','cafe']],['peau','Peau',['nette','glow','boutons','rougeurs','irritee','seche','grasse','granuleuse','terne','cernes']],['corps','Corps',['ventre','dos','mtete','crampes','ballonnements','jambes','gonflee','biendormi','maldormi']],['regles','Règles',['rleger','rmoyen','rfort','caillots','spotting','paucune','pblanches','pcremeuses','pfilantes']]];
+/* Deuxième sélection : 18 stickers repris de sa liste de références. */
+const stack=(cat,label,l1,l2,o,i,fg)=>({cat,label,w:108,h:62,make(){const a=rr(5,5,98,52,26),b=rr(11.5,11.5,85,39,19.5);return[pa(a),F(a,o)+F(b,i)+G(fg,tx('f-wide',l1,54,23,56,13)+tx('f-wide',l2,54,40,62,13))];}});
+Object.assign(DEFS,{
+  energique:{cat:'tete',label:'énergique',w:66,h:84,make(){const t='transform="translate(33,30) scale(1.75)"',b='M3,-15L-10,2H-1L-4,15L10,-3H1Z',[ts,ta]=tag(33,64,58,ORANGE,'énergique');
+    return[pa(b,t+' stroke-width="7"')+ts,F(b,ORANGE,t+` stroke="${ORANGE}" stroke-width="3.4" stroke-linejoin="round"`)+F(b,BUTTER,t)+ta];}},
+  calme:plate('tete','calme',{shape:'oval',bg:'#BFE6D2',fg:'#1C6B45',font:'f-serif',fs:19,h:44}),
+  heureuse:{cat:'tete',label:'heureuse',w:72,h:84,make(){const r=polar(36,31,27,27,12,.3,true),[ts,ta]=tag(36,64,56,HOT,'heureuse');
+    return[pa(r)+ts,F(r,ORANGE)+F(circ(36,31,15.5),BUTTER)+line('M27,27a10,10 0 0 1 7,-6',CREAM,2.6)+ta];}},
+  creative:{cat:'tete',label:'créative',w:100,h:50,make(){const cols=[RED,ORANGE,'#E0A200','#3FB56B',BLUE,'#8E6BE8',HOT,RED],fs=24,W=Math.round(textW('f-fat','créative')*fs/20+28),H=50;
+    const t=s=>`<text class="f-fat" x="${W/2}" y="${H/2}" dy=".35em" text-anchor="middle" font-size="${fs}">${s}</text>`;
+    return[`<g stroke-width="13">${t('créative')}</g>`,t([...'créative'].map((c,i)=>`<tspan fill="${cols[i%cols.length]}">${c}</tspan>`).join('')),W,H];}},
+  motivee:{cat:'tete',label:'motivée',w:72,h:84,make(){const c=circ(36,30,25),[ts,ta]=tag(36,64,52,RED,'motivée');
+    return[pa(c)+ts,F(c,HOT)+line('M27,40L46,21M32,20H46.5V34.5',CREAM,5.2)+ta];}},
+  introspective:plate('tete','introspective',{shape:'oval',bg:'#E4D6FF',fg:'#5B3FC4',font:'f-serif',fs:14,h:42}),
+  productive:{cat:'tete',label:'productive',w:74,h:84,make(){const s=rr(13,6,48,48,14),[ts,ta]=tag(37,64,62,'#1C6B45','productive');
+    return[pa(s)+ts,F(s,'#3FB56B')+line('M25,31l9,9l16,-18',CREAM,6)+ta];}},
+  irritable:plate('tete','irritable',{shape:'burst',bg:BUTTER,fg:'#C2371E',font:'f-wide',fs:11,h:46}),
+  sautes:stack('tete',"sautes d'humeur",'sautes',"d'humeur",HOT,'#FFB3C7','#8E1F3F'),
+  triste:{cat:'tete',label:'triste',w:78,h:86,make(){const ps=[circ(26,26,13),circ(42,20,15),circ(56,27,12),rr(14,24,52,15,7.5)],d1=dropPath(30,48,.5),d2=dropPath(47,50,.5),[ts,ta]=tag(39,66,46,BLUE,'triste');
+    return[ps.map(p=>pa(p)).join('')+pa(d1)+pa(d2)+ts,ps.map(p=>F(p,'#C9D4FF')).join('')+F(d1,BLUE)+F(d2,BLUE)+ta];}},
+  brouillard:{cat:'tete',label:'brouillard mental',w:78,h:84,make(){const c=circ(39,30,25),[ts,ta]=tag(39,64,66,'#6F65A8','brouillard');
+    return[pa(c)+ts,F(c,'#CFC8E8')+line('M24,22q7.5,-6 15,0t15,0M24,31q7.5,-6 15,0t15,0M24,40q7.5,-6 15,0t15,0',CREAM,3.6)+ta];}},
+  obsedantes:stack('tete','pensées obsédantes','pensées','obsédantes',NIGHT,'#3D2F6B',LILAC),
+  diarrhee:plate('douleurs','diarrhée',{shape:'wavy',bg:'#FFE4A8',fg:'#8A4E36',font:'f-wide',fs:11.5,h:42}),
+  constipation:plate('douleurs','constipation',{shape:'slab',bg:'#8A4E36',fg:'#FFE4A8',font:'f-wide',fs:10.5,h:40}),
+  gaz:{cat:'douleurs',label:'gaz',w:70,h:82,make(){const bs=[[28,34,15],[48,21,10],[51,42,7]],[ts,ta]=tag(35,62,38,BLUE,'gaz');
+    return[bs.map(([x,y,r])=>pa(circ(x,y,r))).join('')+ts,bs.map(([x,y,r])=>F(circ(x,y,r),'#C9D4FF')+line(`M${x-r*.55},${y-r*.1}a${r*.6},${r*.6} 0 0 1 ${r*.4},${-r*.5}`,CREAM,Math.max(1.6,r*.18))).join('')+ta];}},
+  protege:{cat:'douleurs',label:'rapport protégé',w:68,h:84,make(){const s='M34,5C42,10 50,12 58,12V30C58,44 48,53 34,58C20,53 10,44 10,30V12C18,12 26,10 34,5Z',[ts,ta]=tag(34,64,56,BLUE,'protégé');
+    return[pa(s)+ts,F(s,PERI)+F(heart(34,31,1.2),CREAM)+ta];}},
+  antibiotiques:{cat:'douleurs',label:'antibiotiques',w:78,h:84,make(){const t='transform="rotate(-32 39 30)"',c=rr(11,19,56,22,11),[ts,ta]=tag(39,64,68,RED,'antibiotique');
+    return[pa(c,t)+ts,F(c,CREAM,t)+F('M22,19h17v22h-17a11,11 0 0 1 0,-22Z',RED,t)+`<path d="M24,25h10" ${t} fill="none" stroke="${BLUSH}" stroke-width="2.6" stroke-linecap="round"/>`+`<path d="${c}" ${t} fill="none" stroke="${RED}" stroke-width="1.6"/>`+ta];}},
+  antihistaminiques:{cat:'douleurs',label:'antihistaminiques',w:84,h:84,make(){const f=polar(42,30,25,25,6,.42,false,-Math.PI/2),[ts,ta]=tag(42,64,74,HOT,'anti-allergie');
+    return[pa(f)+ts,F(f,PINK)+F(circ(42,30,8),BUTTER)+ta];}}
+});
+const BANDS=[['bien','Humeur +',['heureuse','calme','excitee','caline','creative','introspective']],['pasbien','Humeur −',['sensible','anxieuse','triste','deprimee','soulee','irritable','venere','sautes','obsedantes','seule']],['energie','Énergie',['energique','motivee','productive','concentree','flemme','fatiguee','dispersee','brouillard']],['moi','Moi',['badass','nulle','belle','moche','libidohaute','libidobasse','protege']],['appetit','Appétit',['peufaim','tresfaim','fringales','enviederien','sucre','chocolat','grassale','frais','reconfort','soif','cafe']],['peau','Peau',['nette','glow','boutons','rougeurs','irritee','seche','grasse','granuleuse','terne','cernes']],['corps','Corps',['ventre','dos','mtete','crampes','jambes','gonflee','biendormi','maldormi','antibiotiques','antihistaminiques']],['ventre','Digestion',['ballonnements','diarrhee','constipation','gaz']],['regles','Règles',['rleger','rmoyen','rfort','caillots','spotting','paucune','pblanches','pcremeuses','pfilantes']]];
 const SV={};
 function buildStickers(){for(const k in DEFS){const d=DEFS[k],[sil,art,w,hh]=d.make();if(w){d.w=w;d.h=hh;}SV[k]=`<g fill="${OUT}" stroke="${OUT}" stroke-width="9" stroke-linejoin="round" stroke-linecap="round">${sil}</g>${art}`;}}
 function svgFor(key,sc){const d=DEFS[key];sc=sc||1;return `<svg viewBox="0 0 ${d.w} ${d.h}" width="${(d.w*sc).toFixed(0)}" height="${(d.h*sc).toFixed(0)}" aria-hidden="true">${SV[key]}</svg>`;}
@@ -354,7 +388,7 @@ const SLOTS=[[.3,.34],[.7,.31],[.5,.58],[.27,.77],[.73,.75],[.5,.2],[.5,.86],[.1
 function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
 
 /* ---------- État ---------- */
-let stickers=[],sel=1,view='jour',uid=0,P=300,band='humeur',gi=0,gKey='';
+let stickers=[],sel=1,view='jour',uid=0,P=300,band='bien',gi=0,gKey='';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 /* Dates réelles : le jour 1 est le premier jour des règles, choisi dans l'app. Tout est enregistré sur l'appareil, rien ne part ailleurs. */
 const KEY='cycle-tracker-v1';let cycleStart=null,others=[],stash=[],loadedDay='';
