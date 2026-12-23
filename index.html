@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Planche de stickers du cycle</title>
+<meta name="description" content="Journal de cycle en stickers : on colle ses humeurs, envies et sensations sur la page du jour, puis on lit le cycle d'un coup d'oeil.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Cycle">
+<meta name="theme-color" content="#2E0F14">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Josefin+Sans:wght@500;600;700&family=Kaushan+Script&family=Limelight&family=Playfair+Display:ital,wght@1,800&family=Unbounded:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* Plan : bar clandestin. Fond en dégradé sombre du bordeaux au marron, avec du grain. Panneaux en aplat sombre, sans flou ni lueur, un seul accent doré pour la jauge. Titres en caractère art déco, libellés en capitales espacées. Thème sombre unique, assumé. */
+  --bg:#0C0608; --text:#FFF3E4; --mute:#D9BFAE; --gold:#E9C37A; --rose:#FF5C9A; --glass:rgba(255,244,232,.07); --glass-2:rgba(255,244,232,.14); --edge:rgba(255,236,210,.24); --paper-ink:#2A1230;
+  --ui:"Josefin Sans",system-ui,-apple-system,"Segoe UI",sans-serif; --deco:"Limelight","Playfair Display",Georgia,serif;
+  color-scheme:dark;
+}
+html,body{height:100%;margin:0}
+html{background:#130806}
+body{background:var(--bg);color:var(--text);font-family:var(--ui);font-weight:600;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+.amb,.wall{position:fixed;inset:0;pointer-events:none}
+.amb{background:radial-gradient(90% 50% at 85% 0%,rgba(150,52,40,.38),transparent 70%),linear-gradient(165deg,#4A0F22 0%,#2E0F14 42%,#22110B 72%,#130806 100%)}
+.wall{mix-blend-mode:overlay;opacity:.6}
+.glass{background:rgba(22,9,9,.62);border:1px solid rgba(255,240,225,.13)}
+.gold{color:var(--text)}
+button{font-family:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.app{position:relative;height:100%;max-width:440px;margin:0 auto;display:flex;flex-direction:column;gap:11px;padding:calc(10px + env(safe-area-inset-top)) 16px calc(12px + env(safe-area-inset-bottom));box-sizing:border-box}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="amb"></div><div class="wall" id="wall"></div>
+<div class="app" id="app" data-view="jour">
+
+<style>
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.daynav{display:flex;align-items:center;gap:8px}
+.nav{width:36px;height:36px;border-radius:50%;font:600 17px/1 var(--ui);color:var(--text);padding:2px 0 0}
+.nav:disabled{opacity:.3;cursor:default}
+.led{display:flex;flex-direction:column;gap:5px;min-width:92px;text-align:center}
+.led b{font:400 23px/1.05 var(--deco);letter-spacing:.02em}
+.led span{font:600 10px/1 var(--ui);letter-spacing:.2em;text-transform:uppercase;color:var(--mute);white-space:nowrap}
+.seg{display:flex;padding:3px;border-radius:999px}
+.seg button{border:0;background:none;color:var(--mute);font:700 11px/1 var(--ui);letter-spacing:.16em;text-transform:uppercase;padding:11px 12px 8px;border-radius:999px}
+.seg button[aria-selected="true"]{background:var(--text);color:#2A1608}
+</style>
+<header class="top">
+  <div class="daynav">
+    <button class="nav glass" id="prev" aria-label="Jour précédent">‹</button>
+    <div class="led"><b id="ledDay" class="gold">Jour 12</b><span id="ledDate">mer. 23 déc.</span></div>
+    <button class="nav glass" id="next" aria-label="Jour suivant">›</button>
+  </div>
+  <div class="seg glass" role="tablist" aria-label="Vue">
+    <button id="vJour" role="tab" aria-selected="true">Jour</button>
+    <button id="vCycle" role="tab" aria-selected="false">Cycle</button>
+  </div>
+</header>
+
+<style>
+.stage{flex:1;min-height:0;display:grid;place-items:center;position:relative;z-index:5}
+.poster{position:relative;width:300px;height:300px;container-type:size;border-radius:22px;background:#E9B4D6;box-shadow:0 18px 30px -20px rgba(0,0,0,.8)}
+.paper{position:absolute;inset:0;border-radius:22px;overflow:hidden}
+.paper>*{position:absolute;inset:0}
+.grad{transition:opacity .5s;background:linear-gradient(150deg,#FF9EC4,#FFB56B)}
+/* Quadrillage léger façon feuille à carreaux, puis grain par-dessus. */
+.squares{background-image:linear-gradient(rgba(255,255,255,.34) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.34) 1px,transparent 1px);background-size:22px 22px;background-position:10px 10px}
+.grain{mix-blend-mode:overlay;opacity:.6}
+.bg{position:absolute;inset:0;border-radius:22px;overflow:hidden;transition:opacity .45s}
+.print{position:absolute;left:16px;right:16px;top:13px;display:flex;justify-content:space-between;font:700 10.5px/1 var(--ui);letter-spacing:.09em;text-transform:uppercase;color:rgba(42,18,48,.78)}
+.bignum{position:absolute;right:5cqw;bottom:1cqw;font:400 58cqw/.8 var(--deco);color:rgba(255,255,255,.26)}
+.empty{position:absolute;left:0;right:0;top:36%;margin:0;text-align:center;font:700 13px/1.5 var(--ui);color:rgba(42,18,48,.82);transition:opacity .3s}
+.tagex{position:absolute;left:16px;bottom:12px;font:700 10px/1 var(--ui);letter-spacing:.08em;text-transform:uppercase;color:rgba(42,18,48,.78)}
+.bg-cycle svg{width:100%;height:100%;display:block}
+.guide{fill:none;stroke:rgba(255,255,255,.6);stroke-width:2;stroke-dasharray:2 9;stroke-linecap:round}
+.rim{fill:none;stroke:rgba(255,255,255,.38);stroke-width:24;stroke-linecap:round;transition:stroke .4s}
+.rim.logged{stroke:#FFFDF6}
+.rim.period{stroke:#E8413C}
+.rim.future{stroke:rgba(42,18,48,.38);stroke-width:3;stroke-dasharray:1 9}
+.wedge{fill:transparent;cursor:pointer;transition:fill .2s}
+.wedge.sel{fill:rgba(255,255,255,.38)}
+.wedge.off{pointer-events:none}
+.num{font:700 23px var(--ui);fill:rgba(42,18,48,.8);text-anchor:middle;dominant-baseline:middle}
+.cnum{font:400 100px var(--deco);fill:var(--paper-ink);text-anchor:middle}
+.csub{font:700 20px var(--ui);letter-spacing:.1em;fill:rgba(42,18,48,.8);text-anchor:middle;text-transform:uppercase}
+[data-view="jour"] .bg-cycle{opacity:0;pointer-events:none}
+[data-view="cycle"] .bg-day{opacity:0}
+.layer{position:absolute;inset:0;pointer-events:none}
+.layer.noanim .st{transition:none}
+.st{position:absolute;left:0;top:0;pointer-events:auto;touch-action:none;cursor:grab;will-change:transform;transition:transform .72s cubic-bezier(.3,1.2,.4,1),opacity .35s ease;filter:drop-shadow(0 2px 0 rgba(42,18,48,.26)) drop-shadow(0 6px 7px rgba(42,18,48,.22))}
+.st svg,.pk svg,.chip svg{display:block}
+.st svg{width:100%;height:100%}
+.st.mini{pointer-events:none;filter:none}
+.st.fly{z-index:40;transition:transform .46s cubic-bezier(.25,.8,.3,1),opacity .2s}
+.st.drag{z-index:41;transition:none;cursor:grabbing;filter:drop-shadow(0 14px 10px rgba(42,18,48,.36))}
+.st.gone{pointer-events:none;transition:transform .45s cubic-bezier(.5,0,.9,.4),opacity .4s}
+.st-in{position:relative;width:100%;height:100%}
+/* Pose en ondulation : le sticker est découpé en bandes qui se couchent l'une après l'autre, du bord gauche au bord droit. */
+.strip{position:absolute;top:0;height:100%;overflow:hidden;will-change:transform}
+svg text.f-fat{font-family:"Bagel Fat One","Josefin Sans",sans-serif}
+svg text.f-wide{font-family:"Unbounded","Josefin Sans",sans-serif;font-weight:700}
+svg text.f-serif{font-family:"Playfair Display",Georgia,serif;font-style:italic;font-weight:800}
+svg text.f-script{font-family:"Kaushan Script","Bagel Fat One",cursive}
+</style>
+<main class="stage" id="stage">
+  <div class="poster" id="poster">
+    <div class="paper"><div class="grad" id="gA"></div><div class="grad" id="gB" style="opacity:0"></div><div class="squares"></div><div class="grain" id="grain"></div></div>
+    <div class="bg bg-day">
+      <div class="bignum" id="bigNum">12</div>
+      <div class="print"><span>Page du jour</span><span id="pDate">mer. 23 déc.</span></div>
+      <p class="empty" id="empty">Page vide.<br>Touche un sticker de la planche<br>ou fais-le glisser jusqu'ici.</p>
+      <span class="tagex" id="tagDay" hidden>Données d'exemple</span>
+    </div>
+    <div class="bg bg-cycle">
+      <svg id="ring" viewBox="0 0 1000 1000" role="img" aria-label="Affiche du cycle, un secteur par jour"></svg>
+      <span class="tagex">J1 à J11 : exemples</span>
+    </div>
+    <div class="layer" id="layer"></div>
+  </div>
+</main>
+
+<style>
+.quest{display:flex;flex-direction:column;gap:7px}
+.q-row{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.q-row strong{font:700 11px/1 var(--ui);letter-spacing:.16em;text-transform:uppercase;color:var(--text)}
+.q-row span{font:600 12px/1 var(--ui);color:var(--mute);font-variant-numeric:tabular-nums}
+.bar{position:relative;height:6px;border-radius:3px;background:rgba(255,244,232,.14)}
+.bar i{position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:var(--gold);transition:width .55s cubic-bezier(.3,1.4,.5,1)}
+</style>
+<div class="quest" aria-live="polite">
+  <div class="q-row"><strong>Pattern appétit</strong><span id="qLeft">11 / 14 · encore 3 jours</span></div>
+  <div class="bar"><i id="qFill" style="width:79%"></i></div>
+</div>
+
+<style>
+.bottom{flex:none;height:288px;position:relative;border-radius:22px;box-sizing:border-box;overflow:hidden}
+.planche,.detail{position:absolute;inset:0;display:flex;flex-direction:column;padding:8px 10px;box-sizing:border-box}
+[data-view="jour"] .detail,[data-view="cycle"] .planche{display:none}
+.tabs{display:flex;align-items:center;gap:6px;padding-bottom:6px;border-bottom:1px solid rgba(255,240,225,.13)}
+.tabscroll{flex:1;min-width:0;display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 86%,transparent);mask-image:linear-gradient(90deg,#000 86%,transparent);padding-right:18px}
+.tabscroll::-webkit-scrollbar{display:none}
+.tab{flex:none;border:0;background:none;font:700 10.5px/1 var(--ui);letter-spacing:.1em;text-transform:uppercase;color:var(--mute);padding:11px 8px 8px;border-radius:999px}
+.tab[aria-selected="true"]{color:var(--text);background:rgba(255,240,225,.13)}
+.pk{border:0;background:none;padding:0;touch-action:none;cursor:grab;transform:rotate(var(--r,0deg));filter:drop-shadow(0 2px 0 rgba(0,0,0,.45)) drop-shadow(0 6px 8px rgba(0,0,0,.3));transition:transform .15s cubic-bezier(.3,1.6,.5,1)}
+.pk:active{transform:rotate(var(--r,0deg)) scale(.88)}
+.tabs .pk{flex:none}
+.sheet{flex:1;min-height:0;overflow:hidden;display:flex;flex-wrap:wrap;align-items:center;align-content:center;justify-content:space-evenly;gap:7px 6px;padding:6px 0 2px}
+.hint{margin:0;font:500 11.5px/1.35 var(--ui);text-align:center;color:var(--mute)}
+.d-head{display:flex;align-items:center;gap:8px;padding-bottom:8px;border-bottom:1px solid rgba(255,240,225,.13)}
+.d-head strong{font:400 21px/1.05 var(--deco)}
+.d-head span{font:600 10px/1 var(--ui);letter-spacing:.18em;text-transform:uppercase;color:var(--mute)}
+.d-head button{margin-left:auto;border:0;border-radius:999px;background:var(--text);color:#2A1608;font:700 11px/1 var(--ui);letter-spacing:.14em;text-transform:uppercase;padding:11px 14px 8px}
+.chips{flex:1;min-height:0;overflow:auto;display:flex;flex-wrap:wrap;gap:8px 10px;align-content:flex-start;padding:10px 0 6px}
+.chip svg{filter:drop-shadow(0 1.5px 0 rgba(0,0,0,.4))}
+.none{font:500 13px/1.4 var(--ui);color:var(--mute)}
+</style>
+<section class="bottom glass">
+  <div class="planche">
+    <div class="tabs" id="tabs"></div>
+    <div class="sheet" id="grid"></div>
+    <p class="hint">Touche ou glisse pour coller, sors-le de la page pour décoller.</p>
+  </div>
+  <div class="detail">
+    <div class="d-head"><strong id="dTitle" class="gold">Jour 12</strong><span id="dDate"></span><button id="dOpen">Ouvrir</button></div>
+    <div class="chips" id="dChips"></div>
+    <p class="hint">Anneaux, du bord vers le centre : règles et pertes, humeur, appétit, peau, corps. Touche un jour pour le lire.</p>
+  </div>
+</section>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const app=$('app'),stage=$('stage'),poster=$('poster'),layer=$('layer'),ring=$('ring');
+const N=28,TODAY=12,GOAL=14,ORDER=['regles','tete','appetit','peau','douleurs'];
+const OUT='#FFF7E6',INK='#1A1014',NS='http://www.w3.org/2000/svg';
+const DAY_GRADS=[['#FF9DBD','#FF8552'],['#FFB8D6','#C9A8FF'],['#FF6FA8','#FFB877'],['#FBCBE4','#FF8FB1'],['#FFA58C','#FF6BA6'],['#D3B4FF','#96A4FF'],['#FFD3AE','#FF94B8']],CYCLE_GRAD=['#FFB3D1','#C4A6FF'];
+
+/* ---------- Formes ---------- */
+const CREAM='#FFF7E6',PINK='#FF8FB1',HOT='#FF5C9A',RED='#E8413C',ORANGE='#FF6A35',PERI='#8C9EFF',BUTTER='#FFD86B',BLUSH='#FFD3E2',LILAC='#C7A6FF';
+const circ=(cx,cy,r)=>`M${cx-r},${cy}a${r},${r} 0 1 0 ${2*r},0a${r},${r} 0 1 0 ${-2*r},0Z`;
+const oval=(cx,cy,rx,ry)=>`M${cx-rx},${cy}a${rx},${ry} 0 1 0 ${2*rx},0a${rx},${ry} 0 1 0 ${-2*rx},0Z`;
+const rr=(x,y,w,h,r)=>`M${x+r},${y}h${w-2*r}a${r},${r} 0 0 1 ${r},${r}v${h-2*r}a${r},${r} 0 0 1 ${-r},${r}h${-(w-2*r)}a${r},${r} 0 0 1 ${-r},${-r}v${-(h-2*r)}a${r},${r} 0 0 1 ${r},${-r}Z`;
+function polar(cx,cy,rx,ry,n,amp,sharp,ph){ph=ph||0;let d='';const M=sharp?n*2:Math.max(48,n*14);
+  for(let i=0;i<M;i++){const t=i/M*Math.PI*2,k=sharp?(i%2?1-amp:1):1-amp/2+amp/2*Math.cos(n*t);d+=(i?'L':'M')+(cx+rx*k*Math.cos(t+ph)).toFixed(1)+','+(cy+ry*k*Math.sin(t+ph)).toFixed(1);}return d+'Z';}
+const dropPath=(cx,cy,s)=>`M${cx},${cy-15*s}C${cx+8*s},${cy-5*s} ${cx+11*s},${cy} ${cx+11*s},${cy+4*s}A${11*s},${11*s} 0 1 1 ${cx-11*s},${cy+4*s}C${cx-11*s},${cy} ${cx-8*s},${cy-5*s} ${cx},${cy-15*s}Z`;
+const spark=(cx,cy,r)=>{const k=r*.17;return `M${cx},${cy-r}Q${cx+k},${cy-k} ${cx+r},${cy}Q${cx+k},${cy+k} ${cx},${cy+r}Q${cx-k},${cy+k} ${cx-r},${cy}Q${cx-k},${cy-k} ${cx},${cy-r}Z`;};
+const heart=(cx,cy,s)=>`M${cx},${cy+9*s}C${cx-12*s},${cy+s} ${cx-12*s},${cy-9*s} ${cx-6*s},${cy-9*s}C${cx-2.5*s},${cy-9*s} ${cx},${cy-6*s} ${cx},${cy-4*s}C${cx},${cy-6*s} ${cx+2.5*s},${cy-9*s} ${cx+6*s},${cy-9*s}C${cx+12*s},${cy-9*s} ${cx+12*s},${cy+s} ${cx},${cy+9*s}Z`;
+const line=(d,c,w)=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+const pa=(d,x)=>`<path d="${d}"${x?' '+x:''}/>`;
+const F=(d,c,x)=>`<path d="${d}" fill="${c}"${x?' '+x:''}/>`;
+const G=(c,s)=>`<g fill="${c}">${s}</g>`;
+/* Texte ajusté : on mesure le mot dans sa police, puis on règle le corps pour tenir dans la largeur prévue. */
+const tcache={};let tsvg,ttxt;
+function textW(cls,str){
+  const k=cls+'|'+str;if(tcache[k])return tcache[k];
+  if(!tsvg){tsvg=document.createElementNS(NS,'svg');tsvg.style.cssText='position:absolute;left:-999px;top:0;width:10px;height:10px;visibility:hidden';ttxt=document.createElementNS(NS,'text');ttxt.setAttribute('font-size','20');tsvg.appendChild(ttxt);document.body.appendChild(tsvg);}
+  ttxt.setAttribute('class',cls);ttxt.textContent=str;let w=0;try{w=ttxt.getComputedTextLength();}catch(e){}
+  return tcache[k]=w||str.length*11.5;
+}
+const tx=(cls,str,x,y,maxW,maxFs)=>`<text class="${cls}" x="${x}" y="${y}" dy=".35em" text-anchor="middle" font-size="${Math.min(maxFs,20*maxW/textW(cls,str)).toFixed(1)}">${str}</text>`;
+const tag=(cx,y,w,c,label)=>{const p=rr(cx-w/2,y,w,15,7.5);return[pa(p),F(p,c)+G(CREAM,tx('f-wide',label,cx,y+7.5,w-12,8.5))];};
+
+/* ---------- Stickers : un pack qui mélange lettrages et illustrations ---------- */
+const pain=(label,c)=>({cat:'douleurs',label,w:102,h:40,make(){const s=rr(5,5,92,30,15);
+  return[pa(s),F(s,c)+`<path transform="translate(22,20) scale(.72)" d="M3,-15L-10,2H-1L-4,15L10,-3H1Z" fill="${CREAM}"/>`+G(CREAM,tx('f-wide',label,61,20,48,12))];}});
+const flow=(label,w,h,drops)=>({cat:'regles',label,w,h,make(){let sil='',art='';
+  for(const[x,y,s]of drops){const o=dropPath(x,y,s),i=dropPath(x,y+1.6*s,s*.75);sil+=pa(o);art+=F(o,PINK)+F(i,RED)+line(`M${x-4.4*s},${y+4*s}a${5*s},${5*s} 0 0 0 ${2.4*s},${3.8*s}`,BLUSH,1.5*s);}
+  return[sil,art];}});
+const DEFS={
+  flemme:{cat:'tete',label:'flemme',w:104,h:42,make(){const s=rr(5,5,94,32,16);return[pa(s),F(s,PINK)+G(RED,tx('f-wide','flemme',52,21,66,15))];}},
+  sensible:{cat:'tete',label:'sensible',w:84,h:76,make(){const o=heart(42,37,3.55),i=heart(42,37,2.85);return[pa(o),F(o,PINK)+F(i,RED)+G(CREAM,tx('f-wide','sensible',42,31,47,10.5))];}},
+  nulle:{cat:'tete',label:'nulle',w:86,h:42,make(){const s=rr(5,5,76,32,9);return[pa(s),F(s,'#D9D2F2')+G(INK,tx('f-serif','nulle',43,20,50,21))];}},
+  badass:{cat:'tete',label:'badass',w:116,h:48,make(){const T=tx('f-fat','BADASS',58,24,92,27),r='transform="rotate(-4 58 24)"';
+    return[`<g stroke-width="15" ${r}>${T}</g>`,`<g ${r}><g fill="${INK}" stroke="${INK}" stroke-width="8" stroke-linejoin="round"><g transform="translate(1.5,2.5)">${T}</g>${T}</g>${G(LILAC,T)}</g>`];}},
+  excitee:{cat:'tete',label:'excitée',w:112,h:52,make(){const T=tx('f-script','excitée',52,28,82,30),a=spark(99,13,8),b=spark(11,41,5);
+    return[`<g stroke-width="13">${T}</g>`+pa(a)+pa(b),G(INK,T)+F(a,'#8FE0B0')+F(b,PERI)];}},
+  deprimee:{cat:'tete',label:'déprimée',w:110,h:44,make(){const s=oval(55,22,50,17);return[pa(s),F(s,PERI)+G(CREAM,tx('f-serif','déprimée',55,21,72,18))];}},
+  soulee:{cat:'tete',label:'soûlée',w:82,h:76,make(){const a=circ(28,29,22),b=circ(54,29,22),[ts,ta]=tag(41,57,46,RED,'soûlée');
+    const eye=x=>`<ellipse cx="${x}" cy="29" rx="13" ry="15.5" fill="${CREAM}" stroke="${INK}" stroke-width="2.4"/><ellipse cx="${x+3}" cy="20.5" rx="7" ry="8" fill="${INK}"/>`;
+    return[pa(a)+pa(b)+ts,`<g fill="${BUTTER}" stroke="${INK}" stroke-width="5">${pa(a)}${pa(b)}</g>`+F(a,BUTTER)+F(b,BUTTER)+eye(28)+eye(54)+ta];}},
+  venere:{cat:'tete',label:'vénère',w:106,h:58,make(){const o=polar(53,29,48,24,16,.15,true),i=polar(53,29,41,19,16,.15,true);return[pa(o),F(o,ORANGE)+F(i,RED)+G(CREAM,tx('f-fat','vénère',53,28,54,18))];}},
+  enfeu:{cat:'tete',label:'en feu',w:112,h:52,make(){const T=tx('f-fat','en feu',55,23,84,28),both=`${T}<g transform="translate(3,6)">${T}</g>`;
+    return[`<g stroke-width="17">${both}</g>`,`<g fill="${PINK}" stroke="${PINK}" stroke-width="10" stroke-linejoin="round">${both}</g>`+[3,2,1].map(i=>`<g fill="${ORANGE}" transform="translate(${i},${2*i})">${T}</g>`).join('')+G(CREAM,T)];}},
+  ras:{cat:'tete',label:'RAS',w:58,h:58,rs:38,make(){const o=polar(29,29,24,24,10,.12,false),i=polar(29,29,19,19,10,.12,false);return[pa(o),F(o,CREAM)+F(i,'#FBCBE4')+G(RED,tx('f-script','ras',29,28,26,20))];}},
+  peufaim:{cat:'appetit',label:'peu faim',w:98,h:38,make(){const s=rr(5,5,88,28,14);return[pa(s),F(s,CREAM)+`<path d="${rr(8.5,8.5,81,21,10.5)}" fill="none" stroke="${RED}" stroke-width="1.5"/>`+G(RED,tx('f-wide','peu faim',49,19,62,11))];}},
+  faim:{cat:'appetit',label:'faim',w:86,h:56,make(){const T=tx('f-script','faim',40,27,58,33),h=heart(73,14,.75);return[`<g stroke-width="13">${T}</g>`+pa(h),G(RED,T)+F(h,PINK)];}},
+  tresfaim:{cat:'appetit',label:'très faim',w:102,h:64,make(){const o=rr(5,5,92,54,27),i=rr(11.5,11.5,79,41,20.5);return[pa(o),F(o,RED)+F(i,ORANGE)+G(BLUSH,tx('f-wide','très',51,24,44,14)+tx('f-wide','faim',51,41,44,14))];}},
+  sucre:{cat:'appetit',label:'sucré',w:74,h:80,make(){const s1='M38,11C32,23 26,31 24,41',s2='M38,11C44,23 50,31 52,43',lf='M38,11C46,2 57,4 60,9C53,16 44,16 38,11Z',a=circ(23,50,15),b=circ(52,52,15),[ts,ta]=tag(37,63,40,HOT,'sucré');
+    const st=d=>`<path d="${d}" fill="none" stroke-width="12"/>`;
+    return[st(s1)+st(s2)+pa(lf)+pa(a)+pa(b)+ts,line(s1,'#2F8F5B',3.2)+line(s2,'#2F8F5B',3.2)+F(lf,'#6CC98F')+F(a,RED)+F(b,RED)+line('M14,46a10,10 0 0 1 6,-6',BLUSH,2.6)+line('M43,48a10,10 0 0 1 6,-6',BLUSH,2.6)+ta];}},
+  grassale:{cat:'appetit',label:'gras salé',w:70,h:80,make(){const box='M15,38h40l-5,34h-30z',st=[[19,13,35,-11],[28,7,39,-3],[37,10,37,5],[45,15,33,12]].map(([x,y,h,a])=>[rr(x,y,8,h,3),`transform="rotate(${a} ${x+4} ${y+h})"`]);
+    return[st.map(([d,t])=>pa(d,t)).join('')+pa(box),st.map(([d,t],i)=>F(d,i%2?'#FFC94A':BUTTER,t)).join('')+F(box,RED,`stroke="${RED}" stroke-width="2" stroke-linejoin="round"`)+F(heart(35,55,.8),CREAM)];}},
+  frais:{cat:'appetit',label:'frais',w:72,h:72,make(){const o=circ(36,37,29),lf='M50,15C56,6 66,8 68,12C62,20 54,20 50,15Z';
+    return[pa(o)+pa(lf),F(o,BUTTER)+F(circ(36,37,24.5),CREAM)+F(circ(36,37,21),'#FFE38A')+line('M36,16V58M15,37H57M21.2,22.2L50.8,51.8M50.8,22.2L21.2,51.8',CREAM,2.4)+F(circ(36,37,3),CREAM)+F(lf,'#6CC98F')];}},
+  reconfort:{cat:'appetit',label:'réconfort',w:114,h:44,make(){const s=oval(57,22,52,17);return[pa(s),F(s,PINK,`stroke="${INK}" stroke-width="2.4"`)+G(INK,tx('f-serif','réconfort',51,21,66,17))+F(heart(95,22,.6),RED)];}},
+  nette:{cat:'peau',label:'nette',w:70,h:70,make(){const o=circ(35,35,29);return[pa(o),F(o,PERI)+F(spark(33,37,19),CREAM)+F(spark(51,19,7),CREAM)+F(spark(19,54,4.5),CREAM)];}},
+  boutons:{cat:'peau',label:'boutons',w:106,h:42,make(){const s=rr(5,5,96,32,16);return[pa(s),F(s,BLUSH)+G(RED,tx('f-fat','boutons',45,21,58,18))+F(circ(84,15,3.6),RED)+F(circ(91,25,2.6),RED)+F(circ(82,28,3),RED)];}},
+  seche:{cat:'peau',label:'sèche',w:90,h:42,make(){const s=rr(5,5,80,32,9);return[pa(s),F(s,'#FFC9A3')+line('M9,14l7,3l-3,6M81,28l-7,-3l3,-6','#E8845A',2)+G('#C2371E',tx('f-wide','sèche',45,21,46,14))];}},
+  grasse:{cat:'peau',label:'grasse',w:62,h:78,make(){const o=dropPath(31,33,2),i=dropPath(31,36,1.5),[ts,ta]=tag(31,60,46,ORANGE,'grasse');
+    return[pa(o)+ts,F(o,'#FF8A3D')+F(i,BUTTER)+line('M22,40a10,10 0 0 0 5,8',CREAM,3)+ta];}},
+  granuleuse:{cat:'peau',label:'granuleuse',w:122,h:44,make(){const s=rr(5,5,112,34,17),r=rng(11);let dots='';
+    for(let i=0;i<46;i++){const x=12+r()*98,y=10+r()*24;dots+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(1+r()*1.3).toFixed(1)}"/>`;}
+    return[pa(s),F(s,ORANGE)+`<g fill="#FF9A5C">${dots}</g>`+`<g fill="#C2371E" transform="translate(1.2,2)">${tx('f-fat','granuleuse',61,22,86,17)}</g>`+G(CREAM,tx('f-fat','granuleuse',61,22,86,17))];}},
+  terne:{cat:'peau',label:'terne',w:98,h:52,make(){const ps=[circ(26,30,15),circ(47,22,17),circ(70,29,15),rr(12,26,74,20,10)];
+    return[ps.map(p=>pa(p)).join(''),ps.map(p=>F(p,'#CFC8E8')).join('')+G('#5B4F8A',tx('f-script','terne',48,31,48,21))];}},
+  ventre:pain('ventre',RED),dos:pain('dos',PERI),mtete:pain('tête',ORANGE),seins:pain('seins',HOT),
+  rleger:flow('léger',64,72,[[32,34,1.9]]),rmoyen:flow('moyen',84,72,[[28,36,1.75],[61,28,1.2]]),rfort:flow('fort',92,74,[[46,32,1.85],[18,45,1],[74,45,1]])
+};
+/* Sélection validée : on retire trois stickers, on ajoute les nouveaux. */
+delete DEFS.enfeu;delete DEFS.faim;delete DEFS.seins;
+const NIGHT='#2A1F4A',BLUE='#6B7BEF';
+const plate=(cat,label,o)=>({cat,label,w:100,h:40,make(){
+  const fs=o.fs,tw=textW(o.font,label)*fs/20,W=Math.round(tw+{pill:30,slab:26,oval:42,wavy:40,burst:46}[o.shape]),H=o.h||40,cx=W/2,cy=H/2;
+  const s={pill:()=>rr(5,5,W-10,H-10,(H-10)/2),slab:()=>rr(5,5,W-10,H-10,9),oval:()=>oval(cx,cy,cx-5,cy-5),wavy:()=>polar(cx,cy,cx-5,cy-5,Math.round(W/9),.1,false),burst:()=>polar(cx,cy,cx-5,cy-4,Math.round(W/7),.15,true)}[o.shape]();
+  const T=`<text class="${o.font}" x="${cx}" y="${cy}" dy=".35em" text-anchor="middle" font-size="${fs}">${label}</text>`;
+  return[pa(s),F(s,o.bg)+(o.sh?`<g fill="${o.sh}" transform="translate(1.2,2)">${T}</g>`:'')+G(o.fg,T)+(o.extra?o.extra(W,H):''),W,H];}});
+const hug=(cat,label,o)=>({cat,label,w:100,h:46,make(){
+  const str=o.text||label,fs=o.fs,W=Math.round(textW(o.font,str)*fs/20+28),H=Math.round(fs*1.15+22);
+  const T=`<text class="${o.font}" x="${W/2}" y="${H/2}" dy=".35em" text-anchor="middle" font-size="${fs}"${o.attrs?' '+o.attrs:''}>${str}</text>`;
+  return[`<g stroke-width="${o.key?16:13}">${T}</g>`,(o.key?`<g fill="${o.key}" stroke="${o.key}" stroke-width="8" stroke-linejoin="round"><g transform="translate(1.5,2.5)">${T}</g>${T}</g>`:'')+G(o.fg,T),W,H];}});
+const perte=(label,fill,ring,tagc,thin)=>({cat:'regles',label,w:66,h:84,make(){
+  const t=thin?' transform="translate(33,34) scale(.68,1.12) translate(-33,-34)"':'',o=dropPath(33,31,1.85),i=dropPath(33,34,1.38),[ts,ta]=tag(33,64,58,tagc,label);
+  return[`<path d="${o}"${t}/>`+ts,`<path d="${o}" fill="${ring}"${t}/><path d="${i}" fill="${fill}"${t}/>`+ta];}});
+Object.assign(DEFS,{
+  anxieuse:plate('tete','anxieuse',{shape:'wavy',bg:LILAC,fg:INK,font:'f-wide',fs:12,h:42}),
+  caline:{cat:'tete',label:'câline',w:80,h:74,make(){const a=heart(29,26,2.25),b=heart(53,31,1.9),[ts,ta]=tag(40,54,44,RED,'câline');
+    return[pa(a)+pa(b)+ts,F(b,HOT)+F(heart(53,31,1.4),PINK)+F(a,PINK)+F(heart(29,26,1.7),RED)+ta];}},
+  seule:{cat:'tete',label:"envie d'être seule",w:108,h:52,make(){const s=rr(5,5,98,42,15);
+    return[pa(s),F(s,NIGHT)+F(circ(23,26,9.5),BUTTER)+F(circ(27.5,22.5,8.5),NIGHT)+G(CREAM,tx('f-serif',"envie d'être",66,18,54,11.5)+tx('f-serif','seule',66,34,50,18))];}},
+  fatiguee:hug('tete','fatiguée',{font:'f-script',fs:27,fg:BLUE}),
+  concentree:plate('tete','concentrée',{shape:'pill',bg:INK,fg:BUTTER,font:'f-wide',fs:11.5,h:38}),
+  dispersee:hug('tete','dispersée',{font:'f-fat',fs:22,fg:ORANGE,attrs:'rotate="-9 7 -5 9 -7 6 -8 8 -6" dy="0 -3 5 -4 4 -5 5 -4 3"'}),
+  belle:{cat:'tete',label:'je me trouve belle',w:76,h:72,make(){const u='M12,27C20,14 30,12 38,19C46,12 56,14 64,27C54,25 46,26 38,28C30,26 22,25 12,27Z',l='M12,27C22,29 30,30 38,30C46,30 54,29 64,27C58,41 48,45 38,45C28,45 18,41 12,27Z',[ts,ta]=tag(38,52,42,HOT,'belle');
+    return[pa(u)+pa(l)+ts,F(l,RED)+F(u,'#C92B3A')+line('M29,37q9,4 18,0',BLUSH,2.6)+ta];}},
+  moche:Object.assign(plate('tete','moche',{shape:'slab',bg:'#CFC8E8',fg:'#5B4F8A',font:'f-fat',fs:19,h:42}),{label:'je me trouve moche'}),
+  libidohaute:{cat:'tete',label:'libido haute',w:62,h:82,make(){const o='M32,4C36,14 50,21 50,38A19,19 0 0 1 12,38C12,30 16,26 19,20C21,26 25,26 26,21C27,15 29,9 32,4Z',[ts,ta]=tag(31,63,50,RED,'libido +');
+    return[pa(o)+ts,F(o,ORANGE)+F('M31,31C34,37 40,40 40,46A9,9 0 0 1 22,46C22,41 28,38 31,31Z',BUTTER)+ta];}},
+  libidobasse:{cat:'tete',label:'libido basse',w:62,h:82,make(){const o=circ(31,31,24),[ts,ta]=tag(31,63,50,BLUE,'libido -');
+    return[pa(o)+ts,F(o,PERI)+line('M31,15V47M17.1,23L44.9,39M17.1,39L44.9,23',CREAM,3)+line('M27,18l4,4l4,-4M27,44l4,-4l4,4',CREAM,2.2)+ta];}},
+  fringales:hug('appetit','fringales',{text:'FRINGALES',font:'f-fat',fs:20,fg:BUTTER,key:INK}),
+  enviederien:plate('appetit','envie de rien',{shape:'pill',bg:'#D9D2F2',fg:INK,font:'f-serif',fs:14,h:38}),
+  chocolat:{cat:'appetit',label:'chocolat',w:72,h:78,make(){const r='transform="rotate(-8 36 39)"',bar=rr(15,6,42,44,5),wr=rr(11,38,50,32,6);
+    return[pa(bar,r)+pa(wr,r),`<g ${r}>`+F(bar,'#6B3A2A')+[[19,10],[38,10],[19,25],[38,25]].map(([x,y])=>F(rr(x,y,15,12,2.5),'#8A4E36')).join('')+F(wr,HOT)+`<rect x="11" y="44" width="50" height="5" fill="${CREAM}"/>`+F(heart(36,60,.7),CREAM)+'</g>'];}},
+  soif:{cat:'appetit',label:'soif',w:62,h:84,make(){const g='M14,22H48L44,62Q43.6,66 39.6,66H22.4Q18.4,66 18,62Z',st='M37,56L43,9H52',[ts,ta]=tag(31,66,38,BLUE,'soif');
+    return[`<path d="${st}" fill="none" stroke-width="13"/>`+pa(g)+ts,F(g,'#E6EDFF')+F('M15.2,34H46.8L44,62Q43.6,66 39.6,66H22.4Q18.4,66 18,62Z','#9DB4FF')+line(st,RED,4)+F(rr(21,40,9,9,2),'#E6EDFF','opacity=".85" transform="rotate(-12 25 44)"')+F(rr(31,48,8,8,2),'#E6EDFF','opacity=".85" transform="rotate(10 35 52)"')+ta];}},
+  cafe:{cat:'appetit',label:'café',w:84,h:70,make(){const sa=oval(38,58,30,6.5),cup='M14,26H60V38C60,50 50,58 37,58C24,58 14,50 14,38Z',hd='M60,31C73,29 73,47 58,46',stm='M30,15q-3,-4 0,-8M41,15q-3,-4 0,-8';
+    return[pa(sa)+pa(cup)+`<path d="${hd}" fill="none" stroke-width="14"/><path d="${stm}" fill="none" stroke-width="11"/>`,F(sa,BLUSH)+line(hd,PINK,5.5)+F(cup,PINK)+F(oval(37,26,23,5.5),'#FFB3C7')+F(oval(37,26,19.5,4),'#6B3A2A')+F(heart(37,43,.75),CREAM)+line(stm,ORANGE,2.6)];}},
+  glow:{cat:'peau',label:'glow',w:92,h:58,make(){const T=tx('f-fat','glow',44,24,62,30),both=`${T}<g transform="translate(3,6)">${T}</g>`,sp=spark(80,13,7);
+    return[`<g stroke-width="17">${both}</g>`+pa(sp),`<g fill="${PINK}" stroke="${PINK}" stroke-width="10" stroke-linejoin="round">${both}</g>`+[3,2,1].map(i=>`<g fill="${ORANGE}" transform="translate(${i},${2*i})">${T}</g>`).join('')+G(CREAM,T)+F(sp,BUTTER)];}},
+  rougeurs:plate('peau','rougeurs',{shape:'pill',bg:'#FFB3C7',fg:'#C92B3A',font:'f-wide',fs:11.5,h:38}),
+  irritee:plate('peau','irritée',{shape:'slab',bg:CREAM,fg:RED,font:'f-serif',fs:18,h:46,extra:(W,H)=>{let d=`M15,${H-9}`;for(let x=15;x<W-20;x+=8)d+='l4,-3l4,3';return line(d,RED,1.8);}}),
+  cernes:{cat:'peau',label:'cernes',w:98,h:56,make(){const s=oval(49,28,44,23),eye=x=>line(`M${x},21q9,7 18,0M${x+2},25l-2,3M${x+9},26.5v3.2M${x+16},25l2,3`,INK,2.2)+F(`M${x-1},32q10,9 20,0q-10,3.5 -20,0Z`,'#B9A6E8');
+    return[pa(s),F(s,CREAM,`stroke="${PINK}" stroke-width="2"`)+eye(22)+eye(58)+G('#5B4F8A',tx('f-wide','cernes',49,45,40,9))];}},
+  crampes:pain('crampes',HOT),
+  ballonnements:{cat:'douleurs',label:'ballonnements',w:68,h:86,make(){const b=oval(34,27,20,23),k='M30.5,49h7l-3.5,6z',st='M34,54q-5,5 0,10',[ts,ta]=tag(34,66,58,RED,'ballonnée');
+    return[pa(b)+pa(k)+`<path d="${st}" fill="none" stroke-width="11"/>`+ts,line(st,INK,1.8)+F(b,HOT)+F(k,HOT)+line('M22,22a13,15 0 0 1 8,-11',BLUSH,3)+ta];}},
+  jambes:{cat:'douleurs',label:'jambes lourdes',w:106,h:62,make(){const o=rr(5,5,96,52,26),i=rr(11.5,11.5,83,39,19.5);return[pa(o),F(o,BLUE)+F(i,PERI)+G(CREAM,tx('f-wide','jambes',53,23,52,13)+tx('f-wide','lourdes',53,40,52,13))];}},
+  gonflee:plate('douleurs','gonflée',{shape:'pill',bg:HOT,fg:CREAM,sh:'#C23B7C',font:'f-fat',fs:19,h:44}),
+  biendormi:{cat:'douleurs',label:'bien dormi',w:74,h:84,make(){const o=circ(37,30,25),[ts,ta]=tag(37,64,62,BLUE,'bien dormi');
+    return[pa(o)+ts,F(o,NIGHT)+F(circ(35,30,13),BUTTER)+F(circ(41,26,11.5),NIGHT)+F(spark(52,41,4.5),CREAM)+F(spark(20,19,3.2),CREAM)+ta];}},
+  maldormi:plate('douleurs','mal dormi',{shape:'pill',bg:NIGHT,fg:LILAC,font:'f-wide',fs:11,h:38}),
+  caillots:{cat:'regles',label:'caillots',w:74,h:80,make(){const cs=[[29,26,15],[48,32,11.5],[35,43,9.5]],[ts,ta]=tag(37,60,54,'#8E1F3F','caillots');
+    return[cs.map(([x,y,r])=>pa(circ(x,y,r))).join('')+ts,cs.map(([x,y,r])=>F(circ(x,y,r),RED)).join('')+cs.map(([x,y,r])=>F(circ(x,y+1,r-4),'#8E1F3F')).join('')+ta];}},
+  spotting:{cat:'regles',label:'spotting',w:70,h:80,make(){const o=circ(35,29,23),[ts,ta]=tag(35,60,56,RED,'spotting');
+    return[pa(o)+ts,F(o,CREAM,`stroke="${PINK}" stroke-width="2"`)+F(dropPath(27,27,.48),RED)+F(dropPath(41,22,.38),RED)+F(dropPath(40,37,.52),RED)+ta];}},
+  paucune:plate('regles','pas de pertes',{shape:'pill',bg:CREAM,fg:RED,font:'f-wide',fs:9.5,h:36}),
+  pblanches:perte('blanches','#FFFFFF',BLUSH,HOT),
+  pcremeuses:perte('crémeuses','#FFF0C2',BUTTER,ORANGE),
+  pfilantes:perte('filantes','#E3E8FF',PERI,BLUE,true)
+});
+const BANDS=[['humeur','Humeur',['sensible','anxieuse','deprimee','soulee','venere','excitee','caline','seule']],['energie','Énergie',['flemme','fatiguee','concentree','dispersee']],['moi','Moi',['badass','nulle','belle','moche','libidohaute','libidobasse']],['appetit','Appétit',['peufaim','tresfaim','fringales','enviederien','sucre','chocolat','grassale','frais','reconfort','soif','cafe']],['peau','Peau',['nette','glow','boutons','rougeurs','irritee','seche','grasse','granuleuse','terne','cernes']],['corps','Corps',['ventre','dos','mtete','crampes','ballonnements','jambes','gonflee','biendormi','maldormi']],['regles','Règles',['rleger','rmoyen','rfort','caillots','spotting','paucune','pblanches','pcremeuses','pfilantes']]];
+const SV={};
+function buildStickers(){for(const k in DEFS){const d=DEFS[k],[sil,art,w,hh]=d.make();if(w){d.w=w;d.h=hh;}SV[k]=`<g fill="${OUT}" stroke="${OUT}" stroke-width="9" stroke-linejoin="round" stroke-linecap="round">${sil}</g>${art}`;}}
+function svgFor(key,sc){const d=DEFS[key];sc=sc||1;return `<svg viewBox="0 0 ${d.w} ${d.h}" width="${(d.w*sc).toFixed(0)}" height="${(d.h*sc).toFixed(0)}" aria-hidden="true">${SV[key]}</svg>`;}
+
+/* ---------- Données d'exemple (J1 à J11) ---------- */
+const SAMPLE={1:['rmoyen','ventre','flemme','tresfaim','reconfort','boutons'],2:['rfort','caillots','crampes','dos','sensible','tresfaim','chocolat','boutons'],3:['rfort','deprimee','grassale','seche','maldormi'],4:['rmoyen','fatiguee','reconfort','seche'],5:['rleger','ras','frais','terne'],6:['badass','frais','nette','biendormi'],7:['concentree','peufaim','glow','pcremeuses'],8:['excitee','belle','libidohaute','frais','nette','pfilantes'],9:['concentree','cafe','nette','pfilantes'],10:['caline','sucre','grasse','pblanches'],11:['soulee','fringales','grassale','grasse','gonflee']};
+const SLOTS=[[.3,.34],[.7,.31],[.5,.58],[.27,.77],[.73,.75],[.5,.2],[.5,.86],[.16,.55],[.84,.53]];
+function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function buildSample(){const r=rng(7),out=[];for(const d in SAMPLE)SAMPLE[d].forEach((key,i)=>{const s=SLOTS[i%SLOTS.length];out.push({id:'s'+d+'_'+i,key,day:+d,cx:s[0]+(r()-.5)*.06,cy:s[1]+(r()-.5)*.06,rot:(r()-.5)*22});});return out;}
+
+/* ---------- État ---------- */
+let stickers=[],sel=TODAY,view='jour',uid=0,P=300,band='humeur',gi=0,gKey='';
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const dateOf=d=>new Date(2026,11,11+d).toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'});
+
+/* ---------- Page : dégradé deux tons, grain ---------- */
+function setGrad(pair){
+  const k=pair.join();if(k===gKey)return;const first=!gKey;gKey=k;const els=[$('gA'),$('gB')];if(!first)gi^=1;
+  els[gi].style.background=`linear-gradient(150deg,${pair[0]},${pair[1]})`;els[gi].style.opacity=1;els[gi^1].style.opacity=0;
+}
+function setGrain(){
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240"><filter id="n" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncA type="linear" slope="0" intercept=".75"/></feComponentTransfer></filter><rect width="100%" height="100%" filter="url(#n)"/></svg>`;
+  $('grain').style.backgroundImage=$('wall').style.backgroundImage=`url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+}
+
+/* ---------- Affiche du cycle (anneaux) ---------- */
+const RINGS={regles:395,tete:335,appetit:270,peau:205,douleurs:145},RSIZE={regles:56,tete:62,appetit:56,peau:48,douleurs:36};
+const ang=d=>(-90+(d-.5)*360/N)*Math.PI/180;
+const pt=(r,a)=>(500+r*Math.cos(a)).toFixed(1)+','+(500+r*Math.sin(a)).toFixed(1);
+function buildRing(){
+  let h='';const half=Math.PI/N;
+  for(const c in RINGS)h+=`<circle class="guide" cx="500" cy="500" r="${RINGS[c]}"/>`;
+  for(let d=1;d<=N;d++){const a=ang(d),a0=a-half,a1=a+half;
+    h+=`<path class="wedge${d>TODAY?' off':''}" data-d="${d}" d="M${pt(468,a0)}A468,468 0 0 1 ${pt(468,a1)}L${pt(118,a1)}A118,118 0 0 0 ${pt(118,a0)}Z"/><path class="rim" data-d="${d}" d="M${pt(450,a0+.04)}A450,450 0 0 1 ${pt(450,a1-.04)}"/>`;}
+  for(const d of [1,7,14,21,28]){const[x,y]=pt(485,ang(d)).split(',');h+=`<text class="num" x="${x}" y="${y}">${d}</text>`;}
+  h+=`<text class="csub" x="500" y="436">Cycle 03</text><text class="cnum" id="cNum" x="500" y="543">J12</text><text class="csub" id="cDate" x="500" y="590"></text>`;
+  ring.innerHTML=h;
+}
+function paintRing(){
+  const logged=new Set(stickers.map(s=>s.day)),period=new Set(stickers.filter(s=>DEFS[s.key].cat==='regles').map(s=>s.day));
+  ring.querySelectorAll('.rim').forEach(r=>{const d=+r.dataset.d;r.setAttribute('class','rim'+(d>TODAY?' future':period.has(d)?' period':logged.has(d)?' logged':''));});
+  ring.querySelectorAll('.wedge').forEach(w=>w.classList.toggle('sel',+w.dataset.d===sel));
+  $('cNum').textContent='J'+sel;$('cDate').textContent=dateOf(sel);
+}
+
+/* ---------- Placement des stickers ---------- */
+function target(s){
+  const d=DEFS[s.key];
+  if(view==='jour'&&s.day===sel)return{x:s.cx*P,y:s.cy*P,r:s.rot,sc:P/340,o:1,on:true};
+  const sibs=stickers.filter(q=>q.day===s.day&&DEFS[q.key].cat===d.cat),i=Math.max(0,sibs.indexOf(s)),n=Math.max(1,sibs.length),u=P/1000,a=ang(s.day);
+  const rad=(RINGS[d.cat]+(i-(n-1)/2)*(n>3?17:n>2?23:34))*u,size=(d.rs||RSIZE[d.cat])*(n>3?.5:n>2?.64:n>1?.8:1)*u;
+  return{x:P/2+rad*Math.cos(a),y:P/2+rad*Math.sin(a),r:(s.day-.5)*360/N,sc:size/Math.max(d.w,d.h),o:view==='cycle'?1:0,on:false};
+}
+function apply(s){
+  const d=DEFS[s.key],t=target(s);
+  s.el.style.transform=`translate(${(t.x-d.w/2).toFixed(1)}px,${(t.y-d.h/2).toFixed(1)}px) rotate(${t.r.toFixed(1)}deg) scale(${t.sc.toFixed(3)})`;
+  s.el.style.opacity=t.o;s.el.classList.toggle('mini',!t.on);
+}
+function layoutAll(stagger){for(const s of stickers){s.el.style.transitionDelay=stagger&&view==='cycle'&&s.day!==sel?(90+s.day*18)+'ms':'0ms';apply(s);}}
+function makeEl(s){
+  const d=DEFS[s.key],el=document.createElement('div');
+  el.className='st';el.style.width=d.w+'px';el.style.height=d.h+'px';
+  el.innerHTML='<div class="st-in">'+svgFor(s.key)+'</div>';
+  layer.appendChild(el);s.el=el;bindStuck(s);return el;
+}
+/* Pose en ondulation, version fluide : le sticker est découpé en bandes fines, et chaque bande suit la courbe à ses deux bords (translation + inclinaison). La surface reste continue, sans marches. */
+const REDUCE=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches;
+function wave(s,delay){
+  const d=DEFS[s.key],inn=s.el.firstChild,svg=svgFor(s.key);cancelAnimationFrame(s.raf);
+  if(REDUCE){inn.innerHTML=svg;return;}
+  const n=Math.ceil(d.w/4),sw=d.w/n,W=d.w;let h='';
+  for(let i=0;i<n;i++)h+=`<div class="strip" style="left:${(i*sw).toFixed(2)}px;width:${(sw+.9).toFixed(2)}px"><div style="margin-left:${(-i*sw).toFixed(2)}px;width:${W}px;height:${d.h}px">${svg}</div></div>`;
+  inn.innerHTML=h;const strips=[...inn.children],T=640,t0=performance.now()+delay,ys=new Float32Array(n+1);
+  const frame=now=>{
+    const p=(now-t0)/T,q=clamp(p,0,1),e=q<.5?2*q*q:1-Math.pow(-2*q+2,2)/2,f=e*(W+34),damp=p>1?Math.max(0,1-(p-1)/.3):1;
+    for(let i=0;i<=n;i++){const u=i*sw-f;ys[i]=u>0?-30*(1-Math.exp(-u/46)):4.2*damp*Math.exp(u/26)*Math.sin(u/8.5);}
+    for(let i=0;i<n;i++)strips[i].style.transform=`translateY(${((ys[i]+ys[i+1])/2).toFixed(2)}px) skewY(${(Math.atan2(ys[i+1]-ys[i],sw)*57.2958).toFixed(2)}deg)`;
+    if(p<1.3)s.raf=requestAnimationFrame(frame);else inn.innerHTML=svg;
+  };
+  frame(performance.now());
+}
+function freeSpot(day){
+  const mine=stickers.filter(s=>s.day===day);
+  for(const[x,y]of SLOTS)if(mine.every(s=>Math.hypot(s.cx-x,s.cy-y)>.19))return[x+(Math.random()-.5)*.05,y+(Math.random()-.5)*.05];
+  return[.2+Math.random()*.6,.22+Math.random()*.6];
+}
+
+/* ---------- Gestes : coller, déplacer, décoller ---------- */
+function follow(s,e){
+  const pr=poster.getBoundingClientRect(),d=DEFS[s.key],dx=s.lx==null?0:e.clientX-s.lx;s.lx=e.clientX;
+  s.sway=(s.sway||0)*.72+clamp(dx*2.4,-32,32)*.28;s.px=e.clientX-pr.left;s.py=e.clientY-pr.top-18;
+  s.el.style.transform=`translate(${s.px-d.w/2}px,${s.py-d.h/2}px) rotate(${(s.rot+s.sway).toFixed(1)}deg) scale(${(P/340*1.12).toFixed(3)})`;
+}
+function drop(s,isNew){
+  const d=DEFS[s.key],inside=s.px>-8&&s.py>-8&&s.px<P+8&&s.py<P+8;
+  s.lx=null;s.sway=0;s.el.classList.remove('drag');void s.el.offsetWidth;
+  if(!inside){
+    if(!isNew)stickers.splice(stickers.indexOf(s),1);
+    s.el.classList.add('gone');s.el.style.opacity=0;
+    s.el.style.transform=`translate(${s.px-d.w/2}px,${s.py-d.h/2+70}px) rotate(${s.rot+32}deg) scale(${(P/340*.9).toFixed(3)})`;
+    setTimeout(()=>s.el.remove(),460);afterChange();return;
+  }
+  s.cx=clamp(s.px/P,.08,.92);s.cy=clamp(s.py/P,.1,.92);
+  if(isNew)stickers.push(s);
+  apply(s);wave(s,0);afterChange();
+}
+function bindStuck(s){
+  const el=s.el;let on=false,moved=false,st;
+  el.addEventListener('pointerdown',e=>{if(el.classList.contains('mini')||e.button>0)return;on=true;moved=false;st={x:e.clientX,y:e.clientY};el.setPointerCapture(e.pointerId);});
+  el.addEventListener('pointermove',e=>{if(!on)return;if(!moved&&Math.hypot(e.clientX-st.x,e.clientY-st.y)<5)return;moved=true;el.classList.add('drag');follow(s,e);});
+  const end=e=>{if(!on)return;on=false;if(!moved)return;if(e.type==='pointercancel'){s.lx=null;s.sway=0;el.classList.remove('drag');apply(s);return;}drop(s,false);};
+  el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);
+}
+function newSticker(key){const s={id:'u'+(++uid),key,day:sel,cx:.5,cy:.5,rot:(Math.random()-.5)*20};makeEl(s);return s;}
+function stick(key,btn){
+  const s=newSticker(key),d=DEFS[key],[x,y]=freeSpot(sel);s.cx=x;s.cy=y;stickers.push(s);
+  const br=btn.getBoundingClientRect(),pr=poster.getBoundingClientRect(),el=s.el;
+  el.classList.add('drag');el.style.opacity=1;
+  el.style.transform=`translate(${br.left-pr.left+br.width/2-d.w/2}px,${br.top-pr.top+br.height/2-d.h/2}px) rotate(0deg) scale(${(br.width/d.w).toFixed(3)})`;
+  void el.offsetWidth;el.classList.remove('drag');el.classList.add('fly');wave(s,300);apply(s);
+  setTimeout(()=>el.classList.remove('fly'),520);
+  afterChange();
+}
+function bindPlanche(btn,key){
+  let st=null,ghost=null;
+  btn.addEventListener('pointerdown',e=>{if(e.button>0)return;st={x:e.clientX,y:e.clientY};btn.setPointerCapture(e.pointerId);});
+  btn.addEventListener('pointermove',e=>{if(!st)return;
+    if(!ghost&&Math.hypot(e.clientX-st.x,e.clientY-st.y)>8){ghost=newSticker(key);ghost.el.classList.add('drag');ghost.el.style.opacity=1;}
+    if(ghost)follow(ghost,e);});
+  const end=e=>{if(!st)return;const g=ghost;st=null;ghost=null;
+    if(e.type==='pointercancel'){if(g)g.el.remove();return;}
+    if(g)drop(g,true);else stick(key,btn);};
+  btn.addEventListener('pointerup',end);btn.addEventListener('pointercancel',end);
+  btn.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();stick(key,btn);}});
+}
+
+/* ---------- Planche ---------- */
+function pickBtn(key,sc){
+  const d=DEFS[key],b=document.createElement('button');b.className='pk';b.setAttribute('aria-label','Coller '+d.label);
+  let n=0;for(const c of key)n=n*31+c.charCodeAt(0)>>>0;b.style.setProperty('--r',((n%11)-5)+'deg');
+  b.innerHTML=svgFor(key,sc);bindPlanche(b,key);return b;
+}
+function buildPlanche(){
+  const tabs=$('tabs');
+  if(!tabs.firstChild){
+    const sc=document.createElement('div');sc.className='tabscroll';sc.setAttribute('role','tablist');sc.setAttribute('aria-label','Bandes de la planche');
+    for(const[id,label]of BANDS){const t=document.createElement('button');t.className='tab';t.setAttribute('role','tab');t.dataset.id=id;t.textContent=label;
+      t.addEventListener('click',()=>{band=id;buildPlanche();t.scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'});});sc.appendChild(t);}
+    tabs.appendChild(sc);tabs.appendChild(pickBtn('ras',.7));
+  }
+  tabs.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.id===band));
+  /* La planche s'ajuste : on réduit l'échelle jusqu'à ce que toute la bande tienne sans défilement. */
+  const grid=$('grid'),keys=BANDS.find(b=>b[0]===band)[2];let s=.9;
+  do{grid.innerHTML='';for(const key of keys)grid.appendChild(pickBtn(key,s));s-=.04;}while(grid.scrollHeight>grid.clientHeight+1&&s>.44);
+}
+
+/* ---------- Rafraîchissements ---------- */
+function paintQuest(){
+  const n=new Set(stickers.filter(s=>DEFS[s.key].cat==='appetit').map(s=>s.day)).size,left=Math.max(0,GOAL-n);
+  $('qLeft').textContent=n+' / '+GOAL+' · '+(left?`encore ${left} jour${left>1?'s':''}`:'débloqué');
+  $('qFill').style.width=Math.min(100,n/GOAL*100)+'%';
+}
+function paintDetail(){
+  $('dTitle').textContent='Jour '+sel;$('dDate').textContent=dateOf(sel)+(sel<TODAY?' · exemple':'');
+  const list=stickers.filter(s=>s.day===sel);
+  $('dChips').innerHTML=list.length?ORDER.flatMap(c=>list.filter(s=>DEFS[s.key].cat===c)).map(s=>`<span class="chip">${svgFor(s.key,.62)}</span>`).join(''):'<span class="none">Rien de collé ce jour-là.</span>';
+}
+function afterChange(){
+  $('empty').style.opacity=stickers.some(s=>s.day===sel)?0:1;
+  paintRing();paintQuest();paintDetail();
+}
+function refresh(stagger){
+  $('ledDay').textContent='Jour '+sel;$('ledDate').textContent=dateOf(sel);$('pDate').textContent=dateOf(sel);$('bigNum').textContent=sel;
+  $('tagDay').hidden=sel>=TODAY;$('prev').disabled=sel<=1;$('next').disabled=sel>=TODAY;
+  setGrad(view==='cycle'?CYCLE_GRAD:DAY_GRADS[(sel-1)%DAY_GRADS.length]);
+  afterChange();layoutAll(stagger);
+}
+function setView(v){view=v;app.dataset.view=v;if(v==='jour')buildPlanche();$('vJour').setAttribute('aria-selected',v==='jour');$('vCycle').setAttribute('aria-selected',v==='cycle');refresh(true);}
+function measure(){
+  P=Math.max(180,Math.min(stage.clientWidth,stage.clientHeight-8,420));poster.style.width=poster.style.height=P+'px';
+  layer.classList.add('noanim');layoutAll(false);requestAnimationFrame(()=>requestAnimationFrame(()=>layer.classList.remove('noanim')));
+}
+
+/* ---------- Démarrage ---------- */
+function start(d){
+  buildStickers();setGrain();
+  const saved=Array.isArray(d.stickers)?d.stickers.filter(s=>DEFS[s.key]&&s.day>=1&&s.day<=TODAY):null;
+  stickers=saved||buildSample();uid=d.uid|0;if(d.sel>=1&&d.sel<=TODAY)sel=d.sel;if(d.view==='cycle')view='cycle';
+  buildRing();buildPlanche();stickers.forEach(makeEl);
+  $('prev').addEventListener('click',()=>{if(sel>1){sel--;refresh(false);}});
+  $('next').addEventListener('click',()=>{if(sel<TODAY){sel++;refresh(false);}});
+  $('vJour').addEventListener('click',()=>setView('jour'));$('vCycle').addEventListener('click',()=>setView('cycle'));
+  $('dOpen').addEventListener('click',()=>setView('jour'));
+  ring.addEventListener('click',e=>{const w=e.target.closest('.wedge');if(w){sel=+w.dataset.d;refresh(false);}});
+  app.dataset.view=view;$('vJour').setAttribute('aria-selected',view==='jour');$('vCycle').setAttribute('aria-selected',view==='cycle');
+  layer.classList.add('noanim');measure();refresh(false);
+  new ResizeObserver(measure).observe(stage);
+}
+const hot=window.claude&&window.claude.hot;
+if(hot&&hot.snapshot)hot.snapshot(()=>({stickers:stickers.map(({id,key,day,cx,cy,rot})=>({id,key,day,cx,cy,rot})),sel,view,uid}));
+const boot=d=>{let done=false;const go=()=>{if(done)return;done=true;start(d||{});};
+  try{Promise.all(['20px "Bagel Fat One"','700 20px Unbounded','italic 800 20px "Playfair Display"','20px "Kaushan Script"','600 12px "Josefin Sans"','20px Limelight'].map(f=>document.fonts.load(f,'Jouréèû12'))).then(go,go);}catch(e){go();}
+  setTimeout(go,2500);};
+if(hot&&hot.ready)hot.ready(boot);else boot((hot&&hot.data)||{});
+</script>
+</body>
+</html>
