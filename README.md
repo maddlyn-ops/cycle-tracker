@@ -8,7 +8,11 @@ Journal de cycle sous forme de planche de stickers.
 
 ## État
 
-Prototype. Les jours 1 à 11 sont des données d'exemple et rien n'est enregistré : un rechargement remet tout à zéro.
+Les saisies sont enregistrées sur l'appareil (stockage local du navigateur). Rien n'est envoyé ailleurs et rien n'est stocké dans ce dépôt.
+
+- Au premier lancement, l'app demande le premier jour des dernières règles : c'est le jour 1 du cycle.
+- « Changer le début du cycle », dans la vue Cycle, démarre un nouveau cycle. Les pages des cycles précédents restent enregistrées mais ne sont pas encore consultables.
+- Supprimer l'app de l'écran d'accueil efface les saisies.
 
 ## Structure
 

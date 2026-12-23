@@ -117,11 +117,9 @@ svg text.f-script{font-family:"Kaushan Script","Bagel Fat One",cursive}
       <div class="bignum" id="bigNum">12</div>
       <div class="print"><span>Page du jour</span><span id="pDate">mer. 23 déc.</span></div>
       <p class="empty" id="empty">Page vide.<br>Touche un sticker de la planche<br>ou fais-le glisser jusqu'ici.</p>
-      <span class="tagex" id="tagDay" hidden>Données d'exemple</span>
     </div>
     <div class="bg bg-cycle">
       <svg id="ring" viewBox="0 0 1000 1000" role="img" aria-label="Affiche du cycle, un secteur par jour"></svg>
-      <span class="tagex">J1 à J11 : exemples</span>
     </div>
     <div class="layer" id="layer"></div>
   </div>
@@ -161,6 +159,18 @@ svg text.f-script{font-family:"Kaushan Script","Bagel Fat One",cursive}
 .chips{flex:1;min-height:0;overflow:auto;display:flex;flex-wrap:wrap;gap:8px 10px;align-content:flex-start;padding:10px 0 6px}
 .chip svg{filter:drop-shadow(0 1.5px 0 rgba(0,0,0,.4))}
 .none{font:500 13px/1.4 var(--ui);color:var(--mute)}
+.link{align-self:center;margin-top:6px;border:0;background:none;font:700 11px/1 var(--ui);letter-spacing:.12em;text-transform:uppercase;color:var(--text);padding:9px 12px 7px;border-radius:999px;box-shadow:inset 0 0 0 1px rgba(255,240,225,.28)}
+.setup{position:fixed;left:0;top:0;width:100%;height:var(--app-h,100%);z-index:60;display:grid;place-items:center;padding:24px;box-sizing:border-box;background:rgba(12,5,5,.8)}
+.setup[hidden]{display:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.setup-card{width:100%;max-width:340px;box-sizing:border-box;display:flex;flex-direction:column;gap:12px;padding:22px 20px;border-radius:22px;background:#261112;border:1px solid rgba(255,240,225,.15)}
+.setup-card h2{margin:0;font:400 23px/1.2 var(--deco);text-wrap:balance}
+.setup-card p{margin:0;font:500 13.5px/1.45 var(--ui);color:var(--mute)}
+.setup-card input{width:100%;min-height:50px;box-sizing:border-box;-webkit-appearance:none;appearance:none;font:600 17px/1 var(--ui);color:var(--text);background:rgba(255,240,225,.08);border:1px solid rgba(255,240,225,.22);border-radius:12px;padding:12px 14px;color-scheme:dark;-webkit-user-select:text;user-select:text}
+.setup-card .err{min-height:18px;color:#FFB3A6}
+.setup-row{display:flex;justify-content:flex-end;gap:8px}
+.setup-row button{border:0;border-radius:999px;font:700 12px/1 var(--ui);letter-spacing:.12em;text-transform:uppercase;padding:14px 18px 11px;background:none;color:var(--mute)}
+.setup-row button[type="submit"]{background:var(--text);color:#2A1608}
 </style>
 <section class="bottom glass">
   <div class="planche">
@@ -171,9 +181,20 @@ svg text.f-script{font-family:"Kaushan Script","Bagel Fat One",cursive}
   <div class="detail">
     <div class="d-head"><strong id="dTitle" class="gold">Jour 12</strong><span id="dDate"></span><button id="dOpen">Ouvrir</button></div>
     <div class="chips" id="dChips"></div>
-    <p class="hint">Anneaux, du bord vers le centre : règles et pertes, humeur, appétit, peau, corps. Touche un jour pour le lire.</p>
+    <p class="hint">Touche un jour pour le lire. Du bord vers le centre : règles et pertes, humeur, appétit, peau, corps.</p>
+    <button type="button" class="link" id="dCycle">Changer le début du cycle</button>
   </div>
 </section>
+</div>
+<div class="setup" id="setup" hidden>
+  <form class="setup-card" id="setupForm" novalidate>
+    <h2 id="setupTitle">Quand ont commencé tes dernières règles ?</h2>
+    <p id="setupText">Ce jour devient le jour 1 de ton cycle. Tu pourras le changer plus tard.</p>
+    <label class="sr" for="cycleDate">Premier jour des règles</label>
+    <input type="date" id="cycleDate" aria-describedby="setupErr">
+    <p class="err" id="setupErr" aria-live="polite"></p>
+    <div class="setup-row"><button type="button" id="setupCancel" hidden>Annuler</button><button type="submit">Valider</button></div>
+  </form>
 </div>
 
 <script>
@@ -186,7 +207,7 @@ svg text.f-script{font-family:"Kaushan Script","Bagel Fat One",cursive}
 })();
 const $=id=>document.getElementById(id);
 const app=$('app'),stage=$('stage'),poster=$('poster'),layer=$('layer'),ring=$('ring');
-const N=28,TODAY=12,GOAL=14,ORDER=['regles','tete','appetit','peau','douleurs'];
+let N=28,TODAY=1;const GOAL=14,ORDER=['regles','tete','appetit','peau','douleurs'];
 const OUT='#FFF7E6',INK='#1A1014',NS='http://www.w3.org/2000/svg';
 const DAY_GRADS=[['#FF9DBD','#FF8552'],['#FFB8D6','#C9A8FF'],['#FF6FA8','#FFB877'],['#FBCBE4','#FF8FB1'],['#FFA58C','#FF6BA6'],['#D3B4FF','#96A4FF'],['#FFD3AE','#FF94B8']],CYCLE_GRAD=['#FFB3D1','#C4A6FF'];
 
@@ -329,15 +350,47 @@ function buildStickers(){for(const k in DEFS){const d=DEFS[k],[sil,art,w,hh]=d.m
 function svgFor(key,sc){const d=DEFS[key];sc=sc||1;return `<svg viewBox="0 0 ${d.w} ${d.h}" width="${(d.w*sc).toFixed(0)}" height="${(d.h*sc).toFixed(0)}" aria-hidden="true">${SV[key]}</svg>`;}
 
 /* ---------- Données d'exemple (J1 à J11) ---------- */
-const SAMPLE={1:['rmoyen','ventre','flemme','tresfaim','reconfort','boutons'],2:['rfort','caillots','crampes','dos','sensible','tresfaim','chocolat','boutons'],3:['rfort','deprimee','grassale','seche','maldormi'],4:['rmoyen','fatiguee','reconfort','seche'],5:['rleger','ras','frais','terne'],6:['badass','frais','nette','biendormi'],7:['concentree','peufaim','glow','pcremeuses'],8:['excitee','belle','libidohaute','frais','nette','pfilantes'],9:['concentree','cafe','nette','pfilantes'],10:['caline','sucre','grasse','pblanches'],11:['soulee','fringales','grassale','grasse','gonflee']};
 const SLOTS=[[.3,.34],[.7,.31],[.5,.58],[.27,.77],[.73,.75],[.5,.2],[.5,.86],[.16,.55],[.84,.53]];
 function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
-function buildSample(){const r=rng(7),out=[];for(const d in SAMPLE)SAMPLE[d].forEach((key,i)=>{const s=SLOTS[i%SLOTS.length];out.push({id:'s'+d+'_'+i,key,day:+d,cx:s[0]+(r()-.5)*.06,cy:s[1]+(r()-.5)*.06,rot:(r()-.5)*22});});return out;}
 
 /* ---------- État ---------- */
-let stickers=[],sel=TODAY,view='jour',uid=0,P=300,band='humeur',gi=0,gKey='';
+let stickers=[],sel=1,view='jour',uid=0,P=300,band='humeur',gi=0,gKey='';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-const dateOf=d=>new Date(2026,11,11+d).toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'});
+/* Dates réelles : le jour 1 est le premier jour des règles, choisi dans l'app. Tout est enregistré sur l'appareil, rien ne part ailleurs. */
+const KEY='cycle-tracker-v1';let cycleStart=null,others=[],stash=[],loadedDay='';
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const parseDay=s=>{const[y,m,d]=String(s).split('-').map(Number);return new Date(y,m-1,d);};
+const midnight=()=>{const t=new Date();return new Date(t.getFullYear(),t.getMonth(),t.getDate());};
+const dayDate=d=>new Date(cycleStart.getFullYear(),cycleStart.getMonth(),cycleStart.getDate()+d-1);
+const dayNum=s=>Math.round((parseDay(s)-cycleStart)/864e5)+1;
+const dateOf=d=>dayDate(d).toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'});
+const allSaved=()=>others.concat(stickers.map(({id,key,day,cx,cy,rot})=>({id,key,date:iso(dayDate(day)),cx:+cx.toFixed(4),cy:+cy.toFixed(4),rot:+rot.toFixed(1)})));
+function save(){if(!cycleStart)return;try{localStorage.setItem(KEY,JSON.stringify({v:1,cycleStart:iso(cycleStart),uid,stickers:allSaved()}));}catch(e){}}
+function load(){try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(!d)return;
+  if(/^\d{4}-\d{2}-\d{2}$/.test(d.cycleStart))cycleStart=parseDay(d.cycleStart);uid=d.uid|0;
+  stash=(Array.isArray(d.stickers)?d.stickers:[]).filter(s=>s&&DEFS[s.key]&&/^\d{4}-\d{2}-\d{2}$/.test(s.date));}catch(e){}}
+/* Range les stickers enregistrés dans le cycle en cours et redessine tout. */
+function initCycle(){
+  const t0=midnight();loadedDay=iso(t0);TODAY=Math.max(1,Math.round((t0-cycleStart)/864e5)+1);N=Math.max(28,TODAY);sel=TODAY;
+  stickers=[];others=[];
+  for(const s of stash){const d=dayNum(s.date);if(d>=1&&d<=TODAY)stickers.push({id:s.id,key:s.key,day:d,cx:+s.cx||.5,cy:+s.cy||.5,rot:+s.rot||0});else others.push(s);}
+  layer.innerHTML='';buildRing();stickers.forEach(makeEl);
+  layer.classList.add('noanim');measure();refresh(false);
+}
+function openSetup(first){
+  const f=$('cycleDate'),t=iso(midnight());f.max=t;f.value=cycleStart?iso(cycleStart):t;$('setupErr').textContent='';
+  $('setupTitle').textContent=first?'Quand ont commencé tes dernières règles ?':'Début du cycle';
+  $('setupText').textContent=first?'Ce jour devient le jour 1 de ton cycle. Tu pourras le changer plus tard.':'Nouvelles règles ? Mets ici leur premier jour pour démarrer un nouveau cycle. Tes anciennes pages restent enregistrées.';
+  $('setupCancel').hidden=!!first;$('setup').hidden=false;
+}
+function submitSetup(e){
+  e.preventDefault();const v=$('cycleDate').value,t0=midnight(),err=$('setupErr');
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(v)){err.textContent='Choisis une date.';return;}
+  const d=parseDay(v),age=Math.round((t0-d)/864e5);
+  if(age<0){err.textContent='Cette date est dans le futur. Choisis aujourd\'hui ou un jour passé.';return;}
+  if(age>90){err.textContent='Cette date remonte à plus de trois mois. Choisis le début de ton cycle actuel.';return;}
+  stash=cycleStart?allSaved():stash;cycleStart=d;$('setup').hidden=true;initCycle();save();
+}
 
 /* ---------- Page : dégradé deux tons, grain ---------- */
 function setGrad(pair){
@@ -359,7 +412,7 @@ function buildRing(){
   for(let d=1;d<=N;d++){const a=ang(d),a0=a-half,a1=a+half;
     h+=`<path class="wedge${d>TODAY?' off':''}" data-d="${d}" d="M${pt(468,a0)}A468,468 0 0 1 ${pt(468,a1)}L${pt(118,a1)}A118,118 0 0 0 ${pt(118,a0)}Z"/><path class="rim" data-d="${d}" d="M${pt(450,a0+.04)}A450,450 0 0 1 ${pt(450,a1-.04)}"/>`;}
   for(const d of [1,7,14,21,28]){const[x,y]=pt(485,ang(d)).split(',');h+=`<text class="num" x="${x}" y="${y}">${d}</text>`;}
-  h+=`<text class="csub" x="500" y="436">Cycle 03</text><text class="cnum" id="cNum" x="500" y="543">J12</text><text class="csub" id="cDate" x="500" y="590"></text>`;
+  h+=`<text class="csub" x="500" y="436">Cycle en cours</text><text class="cnum" id="cNum" x="500" y="543">J12</text><text class="csub" id="cDate" x="500" y="590"></text>`;
   ring.innerHTML=h;
 }
 function paintRing(){
@@ -487,17 +540,18 @@ function paintQuest(){
   $('qFill').style.width=Math.min(100,n/GOAL*100)+'%';
 }
 function paintDetail(){
-  $('dTitle').textContent='Jour '+sel;$('dDate').textContent=dateOf(sel)+(sel<TODAY?' · exemple':'');
+  $('dTitle').textContent='Jour '+sel;$('dDate').textContent=dateOf(sel);
   const list=stickers.filter(s=>s.day===sel);
   $('dChips').innerHTML=list.length?ORDER.flatMap(c=>list.filter(s=>DEFS[s.key].cat===c)).map(s=>`<span class="chip">${svgFor(s.key,.62)}</span>`).join(''):'<span class="none">Rien de collé ce jour-là.</span>';
 }
 function afterChange(){
+  save();
   $('empty').style.opacity=stickers.some(s=>s.day===sel)?0:1;
   paintRing();paintQuest();paintDetail();
 }
 function refresh(stagger){
   $('ledDay').textContent='Jour '+sel;$('ledDate').textContent=dateOf(sel);$('pDate').textContent=dateOf(sel);$('bigNum').textContent=sel;
-  $('tagDay').hidden=sel>=TODAY;$('prev').disabled=sel<=1;$('next').disabled=sel>=TODAY;
+  $('prev').disabled=sel<=1;$('next').disabled=sel>=TODAY;
   setGrad(view==='cycle'?CYCLE_GRAD:DAY_GRADS[(sel-1)%DAY_GRADS.length]);
   afterChange();layoutAll(stagger);
 }
@@ -508,26 +562,25 @@ function measure(){
 }
 
 /* ---------- Démarrage ---------- */
-function start(d){
-  buildStickers();setGrain();
-  const saved=Array.isArray(d.stickers)?d.stickers.filter(s=>DEFS[s.key]&&s.day>=1&&s.day<=TODAY):null;
-  stickers=saved||buildSample();uid=d.uid|0;if(d.sel>=1&&d.sel<=TODAY)sel=d.sel;if(d.view==='cycle')view='cycle';
-  buildRing();buildPlanche();stickers.forEach(makeEl);
+function start(){
+  buildStickers();setGrain();load();buildPlanche();
   $('prev').addEventListener('click',()=>{if(sel>1){sel--;refresh(false);}});
   $('next').addEventListener('click',()=>{if(sel<TODAY){sel++;refresh(false);}});
   $('vJour').addEventListener('click',()=>setView('jour'));$('vCycle').addEventListener('click',()=>setView('cycle'));
   $('dOpen').addEventListener('click',()=>setView('jour'));
+  $('dCycle').addEventListener('click',()=>openSetup(false));
+  $('setupForm').addEventListener('submit',submitSetup);
+  $('setupCancel').addEventListener('click',()=>{$('setup').hidden=true;});
+  $('cycleDate').addEventListener('input',()=>{$('setupErr').textContent='';});
   ring.addEventListener('click',e=>{const w=e.target.closest('.wedge');if(w){sel=+w.dataset.d;refresh(false);}});
-  app.dataset.view=view;$('vJour').setAttribute('aria-selected',view==='jour');$('vCycle').setAttribute('aria-selected',view==='cycle');
-  layer.classList.add('noanim');measure();refresh(false);
-  new ResizeObserver(measure).observe(stage);
+  new ResizeObserver(()=>{if(cycleStart)measure();}).observe(stage);
+  /* Si l'app reste ouverte après minuit, on repart sur le nouveau jour. */
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&cycleStart&&iso(midnight())!==loadedDay){stash=allSaved();initCycle();}});
+  if(cycleStart)initCycle();else{measure();openSetup(true);}
 }
-const hot=window.claude&&window.claude.hot;
-if(hot&&hot.snapshot)hot.snapshot(()=>({stickers:stickers.map(({id,key,day,cx,cy,rot})=>({id,key,day,cx,cy,rot})),sel,view,uid}));
-const boot=d=>{let done=false;const go=()=>{if(done)return;done=true;start(d||{});};
-  try{Promise.all(['20px "Bagel Fat One"','700 20px Unbounded','italic 800 20px "Playfair Display"','20px "Kaushan Script"','600 12px "Josefin Sans"','20px Limelight'].map(f=>document.fonts.load(f,'Jouréèû12'))).then(go,go);}catch(e){go();}
-  setTimeout(go,2500);};
-if(hot&&hot.ready)hot.ready(boot);else boot((hot&&hot.data)||{});
+let booted=false;const go=()=>{if(booted)return;booted=true;start();};
+try{Promise.all(['20px "Bagel Fat One"','700 20px Unbounded','italic 800 20px "Playfair Display"','20px "Kaushan Script"','600 12px "Josefin Sans"','20px Limelight'].map(f=>document.fonts.load(f,'Jouréèû12'))).then(go,go);}catch(e){go();}
+setTimeout(go,2500);
 </script>
 </body>
 </html>
