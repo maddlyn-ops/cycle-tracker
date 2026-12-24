@@ -167,6 +167,7 @@ svg text.f-script{font-family:"Kaushan Script","Bagel Fat One",cursive}
 .setup[hidden]{display:none}
 .diag{position:fixed;left:16px;right:16px;top:30%;z-index:70;margin:0;padding:14px 16px;border-radius:14px;background:#FFF1E8;color:#2A1608;font:600 13px/1.5 ui-monospace,Menlo,monospace;white-space:pre-wrap}
 .diag[hidden]{display:none}
+.build{position:fixed;left:0;right:0;top:calc(var(--app-h,100%) - 14px - env(safe-area-inset-bottom)*.35);z-index:4;text-align:center;font:600 10px/1 var(--ui);letter-spacing:.14em;color:rgba(255,240,225,.38);pointer-events:none}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .setup-card{width:100%;max-width:340px;box-sizing:border-box;display:flex;flex-direction:column;gap:12px;padding:22px 20px;border-radius:22px;background:#261112;border:1px solid rgba(255,240,225,.15)}
 .setup-card h2{margin:0;font:400 23px/1.2 var(--deco);text-wrap:balance}
@@ -191,6 +192,7 @@ svg text.f-script{font-family:"Kaushan Script","Bagel Fat One",cursive}
   </div>
 </section>
 </div>
+<div class="build" id="build"></div>
 <pre class="diag" id="diag" hidden></pre>
 <div class="setup" id="setup" hidden>
   <form class="setup-card" id="setupForm" novalidate>
@@ -204,6 +206,16 @@ svg text.f-script{font-family:"Kaushan Script","Bagel Fat One",cursive}
 </div>
 
 <script>
+/* Mise à jour : l'iPhone et l'hébergeur gardent d'anciennes versions en mémoire. Au lancement et à chaque retour dans l'app, on compare notre numéro de version à celui publié ; s'il diffère, on recharge une copie fraîche. */
+const BUILD='2026-12-24.4';
+(function(){
+  if(!/^https?:$/.test(location.protocol))return;
+  const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
+    if(!v||!v.build||v.build===BUILD)return;let tried='';try{tried=sessionStorage.getItem('upd')||'';}catch(e){}
+    if(tried===v.build)return;try{sessionStorage.setItem('upd',v.build);}catch(e){}
+    location.replace(location.pathname+'?b='+encodeURIComponent(v.build));}).catch(()=>{});
+  check();document.addEventListener('visibilitychange',()=>{if(!document.hidden)check();});
+})();
 /* iPhone, app ajoutée à l'écran d'accueil : la fenêtre de mise en page est plus courte que l'écran (il manque la hauteur de la barre d'état).
    On ne grandit pas le document, ce qui décalait tout vers le bas : il reste à la taille de la fenêtre, et l'app, fixée en haut, prend la hauteur de l'écran. */
 (function(){
@@ -620,7 +632,7 @@ function measure(){
 
 /* ---------- Démarrage ---------- */
 function start(){
-  buildStickers();setGrain();load();buildPlanche();
+  buildStickers();setGrain();load();buildPlanche();$('build').textContent='v '+BUILD;
   $('prev').addEventListener('click',()=>{if(sel>1){sel--;refresh(false);}});
   $('next').addEventListener('click',()=>{if(sel<TODAY){sel++;refresh(false);}});
   $('vJour').addEventListener('click',()=>setView('jour'));$('vCycle').addEventListener('click',()=>setView('cycle'));
@@ -632,7 +644,7 @@ function start(){
     const pb=document.createElement('i');pb.style.cssText='position:fixed;top:0;left:0;width:0;height:env(safe-area-inset-bottom);visibility:hidden';document.body.appendChild(pb);
     diag.textContent=['inner '+innerWidth+'x'+innerHeight,'screen '+screen.width+'x'+screen.height,'client '+document.documentElement.clientWidth+'x'+document.documentElement.clientHeight,
       'visual '+Math.round(v.width||0)+'x'+Math.round(v.height||0)+' top '+Math.round(v.offsetTop||0)+' page '+Math.round(v.pageTop||0),'scroll '+Math.round(scrollY)+' / '+document.documentElement.scrollHeight,
-      'app top '+Math.round(r.top)+' h '+Math.round(r.height)+' var '+(getComputedStyle(document.documentElement).getPropertyValue('--app-h')||'-'),'safe top '+pr.offsetHeight+' bottom '+pb.offsetHeight,'standalone '+navigator.standalone+' dpr '+devicePixelRatio].join('\n');
+      'app top '+Math.round(r.top)+' h '+Math.round(r.height)+' var '+(getComputedStyle(document.documentElement).getPropertyValue('--app-h')||'-'),'safe top '+pr.offsetHeight+' bottom '+pb.offsetHeight,'standalone '+navigator.standalone+' dpr '+devicePixelRatio,'version '+BUILD].join('\n');
     pr.remove();pb.remove();diag.hidden=false;};
   led.addEventListener('pointerdown',()=>{lp=setTimeout(show,700);});
   for(const ev of ['pointerup','pointerleave','pointercancel'])led.addEventListener(ev,()=>clearTimeout(lp));
