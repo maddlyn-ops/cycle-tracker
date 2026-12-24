@@ -34,6 +34,8 @@ body{background:var(--bg);color:var(--text);font-family:var(--ui);font-weight:60
 button{font-family:inherit;color:inherit;cursor:pointer}
 button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .app{position:fixed;left:0;right:0;top:0;height:var(--app-h,100%);max-width:440px;margin:0 auto;display:flex;flex-direction:column;gap:11px;padding:calc(10px + env(safe-area-inset-top)) 16px calc(12px + env(safe-area-inset-bottom));box-sizing:border-box}
+/* iPhone, écran d'accueil : le système floute ce qui passe juste sous la barre d'état. On descend l'en-tête sous cette zone. */
+.ios-home .app{padding-top:calc(env(safe-area-inset-top) + 44px)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -209,6 +211,7 @@ svg text.f-script{font-family:"Kaushan Script","Bagel Fat One",cursive}
   addEventListener('scroll',home,{passive:true});addEventListener('focusout',()=>setTimeout(home,60));
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)home();});
   if(navigator.standalone!==true)return;
+  document.documentElement.classList.add('ios-home');
   const fit=()=>{const portrait=window.innerHeight>=window.innerWidth,full=portrait?Math.max(screen.height,screen.width):Math.min(screen.height,screen.width);
     document.documentElement.style.setProperty('--app-h',Math.max(window.innerHeight,full)+'px');home();};
   fit();addEventListener('resize',fit);addEventListener('orientationchange',fit);
