@@ -5,7 +5,7 @@ Journal de cycle sous forme de planche de stickers.
 - On touche ou on fait glisser un sticker pour le coller sur la page du jour.
 - La vue Cycle range tous les stickers en anneaux, jour par jour.
 - Neuf bandes de stickers : humeur +, humeur −, énergie, moi, appétit, peau, corps, digestion, règles.
-- Une bande « Habituels » en tête : les stickers collés au moins 3 jours différents avant le jour affiché.
+- Une bande « Habituels » en tête : les stickers collés chacun des 3 jours juste avant le jour affiché.
 
 ## État
 
