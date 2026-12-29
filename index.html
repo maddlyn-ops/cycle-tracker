@@ -213,7 +213,7 @@ svg text.f-script{font-family:"Kaushan Script","Bagel Fat One",cursive}
 
 <script>
 /* Mise à jour : l'iPhone et l'hébergeur gardent d'anciennes versions en mémoire. Au lancement et à chaque retour dans l'app, on compare notre numéro de version à celui publié ; s'il diffère, on recharge une copie fraîche. */
-const BUILD='2026-12-24.6';
+const BUILD='2026-12-29.1';
 (function(){
   if(!/^https?:$/.test(location.protocol))return;
   const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
@@ -378,6 +378,13 @@ Object.assign(DEFS,{
     return[pa(b)+pa(k)+`<path d="${st}" fill="none" stroke-width="11"/>`+ts,line(st,INK,1.8)+F(b,HOT)+F(k,HOT)+line('M22,22a13,15 0 0 1 8,-11',BLUSH,3)+ta];}},
   jambes:{cat:'douleurs',label:'jambes lourdes',w:106,h:62,make(){const o=rr(5,5,96,52,26),i=rr(11.5,11.5,83,39,19.5);return[pa(o),F(o,BLUE)+F(i,PERI)+G(CREAM,tx('f-wide','jambes',53,23,52,13)+tx('f-wide','lourdes',53,40,52,13))];}},
   gonflee:plate('douleurs','gonflée',{shape:'pill',bg:HOT,fg:CREAM,sh:'#C23B7C',font:'f-fat',fs:19,h:44}),
+  chaud:plate('douleurs',"j'ai chaud",{shape:'burst',bg:ORANGE,fg:CREAM,sh:RED,font:'f-fat',fs:19,h:52}),
+  froid:{cat:'douleurs',label:"j'ai froid",w:74,h:84,make(){const o=circ(37,30,25),[ts,ta]=tag(37,64,58,BLUE,"j'ai froid");let d='';
+    for(let k=0;k<6;k++){const a=k*Math.PI/3-Math.PI/2,p=(r,da)=>(37+r*Math.cos(a+(da||0))).toFixed(1)+','+(30+r*Math.sin(a+(da||0))).toFixed(1);
+      d+=`M37,30L${p(17.5)}M${p(9.5)}L${p(15,.36)}M${p(9.5)}L${p(15,-.36)}`;}
+    return[pa(o)+ts,F(o,'#E6EDFF')+line(d,BLUE,2.8)+F(circ(37,30,3.2),CREAM)+ta];}},
+  suees:{cat:'douleurs',label:'suées nocturnes',w:90,h:84,make(){const o=circ(45,30,25),[ts,ta]=tag(45,64,82,BLUE,'suées nocturnes');
+    return[pa(o)+ts,F(o,NIGHT)+F(circ(44,18,8.5),BUTTER)+F(circ(48.5,15.5,7.6),NIGHT)+F(dropPath(31,38,.6),PERI)+F(dropPath(45,43,.52),'#C9D4FF')+F(dropPath(59,38,.6),PERI)+ta];}},
   biendormi:{cat:'douleurs',label:'bien dormi',w:74,h:84,make(){const o=circ(37,30,25),[ts,ta]=tag(37,64,62,BLUE,'bien dormi');
     return[pa(o)+ts,F(o,NIGHT)+F(circ(35,30,13),BUTTER)+F(circ(41,26,11.5),NIGHT)+F(spark(52,41,4.5),CREAM)+F(spark(20,19,3.2),CREAM)+ta];}},
   maldormi:plate('douleurs','mal dormi',{shape:'pill',bg:NIGHT,fg:LILAC,font:'f-wide',fs:11,h:38}),
@@ -419,12 +426,21 @@ Object.assign(DEFS,{
     return[bs.map(([x,y,r])=>pa(circ(x,y,r))).join('')+ts,bs.map(([x,y,r])=>F(circ(x,y,r),'#C9D4FF')+line(`M${x-r*.55},${y-r*.1}a${r*.6},${r*.6} 0 0 1 ${r*.4},${-r*.5}`,CREAM,Math.max(1.6,r*.18))).join('')+ta];}},
   protege:{cat:'douleurs',label:'rapport protégé',w:68,h:84,make(){const s='M34,5C42,10 50,12 58,12V30C58,44 48,53 34,58C20,53 10,44 10,30V12C18,12 26,10 34,5Z',[ts,ta]=tag(34,64,56,BLUE,'protégé');
     return[pa(s)+ts,F(s,PERI)+F(heart(34,31,1.2),CREAM)+ta];}},
+  muscles:stack('douleurs','douleurs musculaires','douleurs','musculaires','#8E1F3F',RED,CREAM),
+  revesstress:stack('douleurs','rêves stressants','rêves','stressants',ORANGE,BUTTER,'#8E1F3F'),
+  cauchemars:plate('douleurs','cauchemar',{shape:'burst',bg:NIGHT,fg:HOT,font:'f-fat',fs:17,h:52}),
+  reveiltard:plate('douleurs','réveil tard',{shape:'oval',bg:LILAC,fg:NIGHT,font:'f-serif',fs:15,h:46}),
+  reveiltot:{cat:'douleurs',label:'réveil tôt',w:78,h:84,make(){const o=circ(39,30,25),[ts,ta]=tag(39,64,62,ORANGE,'réveil tôt');let rays='';
+    for(let k=0;k<5;k++){const a=-Math.PI*(1+k)/6,c=Math.cos(a),s=Math.sin(a);rays+=`M${(39+17*c).toFixed(1)},${(36+17*s).toFixed(1)}L${(39+22.5*c).toFixed(1)},${(36+22.5*s).toFixed(1)}`;}
+    return[pa(o)+ts,F(o,BLUSH)+F('M26,36a13,13 0 0 1 26,0Z',BUTTER)+line(rays,ORANGE,2.8)+line('M19,36H59',ORANGE,3)+line('M27,43H51',PINK,2.6)+line('M33,49H45',PINK,2.6)+ta];}},
+  beauxreves:{cat:'douleurs',label:'beaux rêves',w:86,h:84,make(){const cl=[circ(29,36,12),circ(43,28,15.5),circ(58,36,12),rr(19,34,49,14,7)],s1=spark(20,15,6),s2=spark(68,14,7.5),[ts,ta]=tag(43,64,70,HOT,'beaux rêves');
+    return[cl.map(d=>pa(d)).join('')+pa(s1)+pa(s2)+ts,cl.map(d=>F(d,'#E9DDFF')).join('')+line('M33,40q5,4.5 10,0M47,40q5,4.5 10,0',PERI,2.2)+F(s1,BUTTER)+F(s2,BUTTER)+F(spark(60,24,3),CREAM)+ta];}},
   antibiotiques:{cat:'douleurs',label:'antibiotiques',w:78,h:84,make(){const t='transform="rotate(-32 39 30)"',c=rr(11,19,56,22,11),[ts,ta]=tag(39,64,68,RED,'antibiotique');
     return[pa(c,t)+ts,F(c,CREAM,t)+F('M22,19h17v22h-17a11,11 0 0 1 0,-22Z',RED,t)+`<path d="M24,25h10" ${t} fill="none" stroke="${BLUSH}" stroke-width="2.6" stroke-linecap="round"/>`+`<path d="${c}" ${t} fill="none" stroke="${RED}" stroke-width="1.6"/>`+ta];}},
   antihistaminiques:{cat:'douleurs',label:'antihistaminiques',w:84,h:84,make(){const f=polar(42,30,25,25,6,.42,false,-Math.PI/2),[ts,ta]=tag(42,64,74,HOT,'anti-allergie');
     return[pa(f)+ts,F(f,PINK)+F(circ(42,30,8),BUTTER)+ta];}}
 });
-const BANDS=[['fav','Habituels',[]],['bien','Humeur +',['heureuse','calme','excitee','caline','creative','introspective']],['pasbien','Humeur −',['sensible','anxieuse','triste','deprimee','soulee','irritable','venere','sautes','obsedantes','seule']],['energie','Énergie',['energique','motivee','productive','concentree','flemme','fatiguee','dispersee','brouillard']],['moi','Moi',['badass','nulle','belle','moche','libidohaute','libidobasse','protege']],['appetit','Appétit',['peufaim','tresfaim','fringales','enviederien','sucre','chocolat','grassale','frais','reconfort','soif','cafe']],['peau','Peau',['nette','glow','boutons','rougeurs','irritee','seche','grasse','granuleuse','terne','cernes']],['corps','Corps',['ventre','dos','mtete','crampes','jambes','gonflee','biendormi','maldormi','antibiotiques','antihistaminiques']],['ventre','Digestion',['ballonnements','diarrhee','constipation','gaz']],['regles','Règles',['rleger','rmoyen','rfort','caillots','spotting','paucune','pblanches','pcremeuses','pfilantes']]];
+const BANDS=[['fav','Habituels',[]],['bien','Humeur +',['heureuse','calme','excitee','caline','creative','introspective']],['pasbien','Humeur −',['sensible','anxieuse','triste','deprimee','soulee','irritable','venere','sautes','obsedantes','seule']],['energie','Énergie',['energique','motivee','productive','concentree','flemme','fatiguee','dispersee','brouillard']],['moi','Moi',['badass','nulle','belle','moche','libidohaute','libidobasse','protege']],['appetit','Appétit',['peufaim','tresfaim','fringales','enviederien','sucre','chocolat','grassale','frais','reconfort','soif','cafe']],['peau','Peau',['nette','glow','boutons','rougeurs','irritee','seche','grasse','granuleuse','terne','cernes']],['corps','Corps',['ventre','dos','mtete','crampes','muscles','jambes','gonflee','chaud','froid','antibiotiques','antihistaminiques']],['sommeil','Sommeil',['biendormi','maldormi','reveiltot','reveiltard','beauxreves','revesstress','cauchemars','suees']],['ventre','Digestion',['ballonnements','diarrhee','constipation','gaz']],['regles','Règles',['rleger','rmoyen','rfort','caillots','spotting','paucune','pblanches','pcremeuses','pfilantes']]];
 const SV={};
 function buildStickers(){for(const k in DEFS){const d=DEFS[k],[sil,art,w,hh]=d.make();if(w){d.w=w;d.h=hh;}SV[k]=`<g fill="${OUT}" stroke="${OUT}" stroke-width="9" stroke-linejoin="round" stroke-linecap="round">${sil}</g>${art}`;}}
 function svgFor(key,sc){const d=DEFS[key];sc=sc||1;return `<svg viewBox="0 0 ${d.w} ${d.h}" width="${(d.w*sc).toFixed(0)}" height="${(d.h*sc).toFixed(0)}" aria-hidden="true">${SV[key]}</svg>`;}
