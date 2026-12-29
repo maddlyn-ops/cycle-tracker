@@ -213,7 +213,7 @@ svg text.f-script{font-family:"Kaushan Script","Bagel Fat One",cursive}
 
 <script>
 /* Mise à jour : l'iPhone et l'hébergeur gardent d'anciennes versions en mémoire. Au lancement et à chaque retour dans l'app, on compare notre numéro de version à celui publié ; s'il diffère, on recharge une copie fraîche. */
-const BUILD='2026-12-29.1';
+const BUILD='2026-12-29.2';
 (function(){
   if(!/^https?:$/.test(location.protocol))return;
   const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
@@ -616,14 +616,14 @@ function pickBtn(key,sc){
   let n=0;for(const c of key)n=n*31+c.charCodeAt(0)>>>0;b.style.setProperty('--r',((n%11)-5)+'deg');
   b.innerHTML=svgFor(key,sc);bindPlanche(b,key);return b;
 }
-/* Habituels : les stickers collés chacun des 3 jours juste avant le jour affiché (la veille, l'avant-veille et le jour d'avant), tous cycles confondus. */
-const FAV_DAYS=3;
+/* Habituels : les stickers les plus utilisés au global, tous jours et tous cycles confondus. On compte le nombre de jours où chacun a été collé ;
+   à égalité, l'ordre des bandes départage. La liste ne se recalcule qu'au changement de jour ou d'onglet, pour ne pas bouger sous le doigt. */
+const FAV_MAX=12;
 function habituals(){
   if(!cycleStart)return[];
-  const d0=dayDate(sel),need=[];for(let i=1;i<=FAV_DAYS;i++)need.push(iso(new Date(d0.getFullYear(),d0.getMonth(),d0.getDate()-i)));
-  const seen={};for(const s of allSaved())if(need.includes(s.date))(seen[s.key]=seen[s.key]||new Set()).add(s.date);
+  const seen={};for(const s of allSaved())if(s.key!=='ras'&&DEFS[s.key])(seen[s.key]=seen[s.key]||new Set()).add(s.date);
   const order=BANDS.flatMap(b=>b[2]);
-  return Object.keys(seen).filter(k=>k!=='ras'&&DEFS[k]&&seen[k].size===FAV_DAYS).sort((a,b)=>order.indexOf(a)-order.indexOf(b));
+  return Object.keys(seen).sort((a,b)=>seen[b].size-seen[a].size||order.indexOf(a)-order.indexOf(b)).slice(0,FAV_MAX);
 }
 function buildPlanche(){
   const tabs=$('tabs');
@@ -636,7 +636,7 @@ function buildPlanche(){
   tabs.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.id===band));
   /* La planche s'ajuste : on réduit l'échelle jusqu'à ce que toute la bande tienne sans défilement. */
   const grid=$('grid'),keys=band==='fav'?habituals():BANDS.find(b=>b[0]===band)[2];let s=.9;
-  if(!keys.length){grid.innerHTML='<p class="none">Rien ici pour l\'instant. Un sticker devient un habituel quand tu l\'as collé les 3 jours juste avant le jour affiché.</p>';return;}
+  if(!keys.length){grid.innerHTML='<p class="none">Rien ici pour l\'instant. Tes stickers les plus utilisés apparaîtront ici.</p>';return;}
   do{grid.innerHTML='';for(const key of keys)grid.appendChild(pickBtn(key,s));s-=.04;}while(grid.scrollHeight>grid.clientHeight+1&&s>.44);
 }
 
